@@ -28,6 +28,12 @@ export const ABOUT_STORY = {
 // Player-friendly release notes, NEWEST FIRST. One entry per version.
 export const RELEASE_NOTES = [
   {
+    version: '1.16.6',
+    date: '2026-12-18',
+    de: ['Im Vollbild auf Tablet und Handy erscheint die Namenseingabe für die Bestenliste jetzt wieder vorne.'],
+    en: ['In fullscreen on tablets and phones the name input for the leaderboard now shows in front again.'],
+  },
+  {
     version: '1.16.5',
     date: '2026-12-18',
     de: [

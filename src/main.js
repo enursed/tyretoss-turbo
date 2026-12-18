@@ -32,6 +32,10 @@ const game = new Phaser.Game({
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
+    // Fullscreen takes the whole page, not only the game canvas: the name
+    // input and About overlays are HTML next to #game and would otherwise
+    // stay hidden behind the fullscreen canvas (the player got stuck).
+    fullscreenTarget: document.documentElement,
   },
   scene: [BootScene, MenuScene, GameScene, HudScene, ResultScene, ShopScene, LeaderboardScene],
 });
