@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TyreToss Turbo</title>
+  <!-- Favicon: the T3 badge (yellow round badge, dark T with superscript 3), inline SVG. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Ccircle%20cx='32'%20cy='32'%20r='27'%20fill='%23ffd23f'%20stroke='%231a1a1a'%20stroke-width='6'/%3E%3Ctext%20x='28'%20y='45'%20font-family='Arial,Helvetica,sans-serif'%20font-weight='900'%20font-size='34'%20text-anchor='middle'%20fill='%231a1a1a'%3ET%3C/text%3E%3Ctext%20x='39'%20y='30'%20font-family='Arial,Helvetica,sans-serif'%20font-weight='900'%20font-size='16'%20fill='%231a1a1a'%3E3%3C/text%3E%3C/svg%3E">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #101418; }
+    /* Touch: no pull-to-refresh, no text selection or tap flash; the game
+       area takes every gesture itself (no scrolling or zooming while Rolli
+       is pulled back). The overlays keep their own scrolling. */
+    html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+    #game { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+    canvas { display: block; }
+
+    /* "Please turn the tablet sideways": only on touch devices held upright.
+       The text comes from src/i18n.js (MenuScene sets it). */
+    #rotate-hint {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(16, 20, 24, 0.92);
+      color: #ffffff;
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: 28px;
+      text-align: center;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      box-sizing: border-box;
+    }
+    @media (orientation: portrait) and (pointer: coarse) {
+      #rotate-hint { display: flex; }
+    }
+
+    /* Name-input overlay (leaderboard top 10). All text is filled from
+       src/i18n.js by src/systems/nameOverlay.js - nothing is hard-coded. */
+    #name-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    #name-overlay[hidden] { display: none; }
+    #name-card {
+      background: #ffffff;
+      border: 4px solid #1a1a1a;
+      border-radius: 16px;
+      padding: 28px 32px;
+      width: 420px;
+      font-family: Arial, sans-serif;
+      color: #1a1a1a;
+    }
+    #name-title {
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    #name-label { display: block; font-size: 16px; font-weight: bold; margin-bottom: 6px; }
+    #name-input {
+      box-sizing: border-box;
+      width: 100%;
+      font-size: 20px;
+      padding: 10px 12px;
+      border: 3px solid #1a1a1a;
+      border-radius: 8px;
+    }
+    #name-buttons { display: flex; gap: 12px; margin-top: 18px; justify-content: center; }
+    #name-buttons button {
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: 18px;
+      font-weight: 900;
+      padding: 10px 20px;
+      border: 3px solid #1a1a1a;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    #name-submit { background: #3fae4e; color: #ffffff; }
+    #name-cancel { background: #e8e8e8; color: #5a5f66; }
+
+    /* About overlay (opened from the menu's version label). Same comic style
+       as the name card. All text is filled from src/i18n.js + src/about.js by
+       src/systems/aboutOverlay.js - nothing is hard-coded. Only #about-content
+       scrolls; title and back button stay visible. */
+    #about-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    #about-overlay[hidden] { display: none; }
+    #about-card {
+      background: #ffffff;
+      border: 4px solid #1a1a1a;
+      border-radius: 16px;
+      padding: 28px 32px;
+      width: 720px;
+      max-width: calc(100vw - 32px);
+      max-height: 80vh;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, sans-serif;
+      color: #1a1a1a;
+    }
+    #about-title {
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    #about-content {
+      flex: 1 1 auto;
+      min-height: 0; /* allows the flex child to shrink and scroll */
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+    #about-content h2 {
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: 20px;
+      font-weight: 900;
+      margin: 18px 0 10px;
+    }
+    #about-content p { font-size: 16px; line-height: 1.45; margin: 0 0 10px; }
+    #about-rolli-img {
+      float: left;
+      width: 72px;
+      height: 72px;
+      margin: 2px 14px 6px 0;
+    }
+    .about-release-head { font-size: 16px; font-weight: bold; margin: 14px 0 6px; }
+    .about-release-date { color: #5a5f66; font-weight: normal; margin-left: 10px; }
+    .about-release ul { margin: 0 0 4px; padding-left: 22px; }
+    .about-release li { font-size: 15px; line-height: 1.4; margin-bottom: 4px; }
+    #about-buttons { display: flex; justify-content: center; margin-top: 18px; }
+    #about-back {
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: 18px;
+      font-weight: 900;
+      padding: 10px 20px;
+      border: 3px solid #1a1a1a;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #e8e8e8;
+      color: #5a5f66;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="rotate-hint"><span id="rotate-text"></span></div>
+  <!-- Name-input overlay: text nodes stay empty on purpose, nameOverlay.js
+       fills them via t() so every string comes from the i18n dictionaries. -->
+  <div id="name-overlay" hidden>
+    <div id="name-card">
+      <div id="name-title"></div>
+      <label id="name-label" for="name-input"></label>
+      <input id="name-input" type="text" maxlength="16" autocomplete="off" spellcheck="false">
+      <div id="name-buttons">
+        <button id="name-submit" type="button"></button>
+        <button id="name-cancel" type="button"></button>
+      </div>
+    </div>
+  </div>
+  <!-- About overlay: text nodes stay empty on purpose, aboutOverlay.js fills
+       them at open time from t() and src/about.js in the current language. -->
+  <div id="about-overlay" hidden>
+    <div id="about-card">
+      <div id="about-title"></div>
+      <div id="about-content"></div>
+      <div id="about-buttons">
+        <button id="about-back" type="button"></button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
