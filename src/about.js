@@ -28,6 +28,12 @@ export const ABOUT_STORY = {
 // Player-friendly release notes, NEWEST FIRST. One entry per version.
 export const RELEASE_NOTES = [
   {
+    version: '1.17.1',
+    date: '2026-12-22',
+    de: ['Deine Sterne bleiben im Menü jetzt immer sichtbar, auch wenn du aus der Werkstatt zurückkommst.'],
+    en: ['Your stars now always stay visible in the menu, even when you come back from the workshop.'],
+  },
+  {
     version: '1.17.0',
     date: '2026-12-22',
     de: [

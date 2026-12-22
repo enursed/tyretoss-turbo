@@ -354,6 +354,9 @@ export default class MenuScene extends Phaser.Scene {
   }
 
   buildCoinsText() {
+    // The scene object survives a restart, its texts do not: without this the
+    // stars were written to a destroyed text from the second visit on.
+    this.prestigeText = null;
     // total coins from saved progress (phase 2): coin icon + amount
     this.coinsText = coinLabel(this, 1256, 96, {
       value: formatCoins(0),
