@@ -7,9 +7,9 @@
 import { CONFIG } from '../config.js';
 import { createTyre, stepTyre, tryJump } from '../objects/Tyre.js';
 import { dragToThrow } from '../objects/throwInput.js';
-import { OBJECT_TYPES, overlaps } from '../world/objectTypes.js';
+import { OBJECT_TYPES, dodgeObstacle, isSlick, overlaps } from '../world/objectTypes.js';
 import { objectVariant } from '../world/objectArt.js';
-import { startIdle, updateIdle, stopIdle, hitFx, updateSlick, clearSlick } from '../world/objectFx.js';
+import { dodgeFx, startIdle, updateIdle, stopIdle, hitFx, updateSlick, clearSlick } from '../world/objectFx.js';
 import { objectLabel } from '../world/objectLabel.js';
 import { TrackGenerator } from '../world/TrackGenerator.js';
 import { physicsBase } from '../sim/physicsCompat.js';
@@ -22,7 +22,7 @@ import { RolliFace, Launcher } from '../world/rolli.js';
 import { moodFor } from '../world/rolliMood.js';
 import { zoomForHeight, targetScrollYForView } from '../world/camera.js';
 import { markerPositions } from '../world/markers.js';
-import { t, formatMeters, formatSpeed } from '../i18n.js';
+import { t, formatDecimal, formatMeters, formatSpeed } from '../i18n.js';
 import { setupDebug, updateDebug, destroyDebug } from '../debug.js';
 import { applyUpgrades, coinsForThrow, recordThrow, defaultProgress } from '../progress.js';
 import { tyreTextureKey } from '../world/tyreTexture.js';
@@ -464,7 +464,8 @@ export default class GameScene extends Phaser.Scene {
       this.throwJumps.push([this.physicsSteps, 't']);
       this.throwTricks += 1;
       sound.trick();
-      this.showTyreText(t('event.trick'), '#ffd23f');
+      const perfect = this.cfg.MATRIX_TRICK_VX > 0 && this.tyre.trickQuality >= CONFIG.MATRIX_PERFECT_LABEL;
+      this.showTyreText(t(perfect ? 'event.perfect' : 'event.trick'), perfect ? '#7dff5a' : '#ffd23f');
     } else {
       this.throwJumps.push([this.physicsSteps, 'j']);
       sound.boing();
@@ -666,9 +667,12 @@ export default class GameScene extends Phaser.Scene {
         const def = OBJECT_TYPES[obj.type];
         // vx before apply() so the floating label can show the speed change.
         const vxBefore = tyre.vx;
+        const slickBefore = isSlick(tyre);
         const event = def.apply(tyre, this.cfg);
         if (def.kind === 'helper') this.helpersHit += 1; // coin bonus
-        this.onObjectEvent(event, obj, vxBefore, tyre.vx);
+        this.onObjectEvent(event, obj, vxBefore, tyre.vx, slickBefore);
+      } else if (dodgeObstacle(tyre, obj, this.cfg)) {
+        this.onDodge();
       }
     }
 
@@ -680,7 +684,16 @@ export default class GameScene extends Phaser.Scene {
     if (tyre.phase === 'stopped') this.onThrowEnded();
   }
 
-  onObjectEvent(event, obj, vxBefore, vxAfter) {
+  // Matrix 2.0: a close jump over an obstacle. Visual only, the speed bonus is
+  // already in the tyre.
+  onDodge() {
+    sound.playEvent('dodge');
+    this.lastMoodEvent = { tone: 'good', at: this.time.now };
+    this.showTyreText(t('event.dodge'), '#7dff5a');
+    dodgeFx(this, this.tyreSprite);
+  }
+
+  onObjectEvent(event, obj, vxBefore, vxAfter, slickBefore) {
     // Phase 3: every object event has a synthesised sound.
     sound.playEvent(event);
     // Phase 3 juice: short camera shakes.
@@ -709,7 +722,15 @@ export default class GameScene extends Phaser.Scene {
         const sign = label.deltaKmh > 0 ? '+' : '\u2212'; // U+2212 minus
         lines.push(`${sign}${formatSpeed(Math.abs(label.deltaKmh))} ${t('hud.speedUnit')}`);
       } else if (label.detailKey) {
-        lines.push(t(label.detailKey, { s: this.cfg.OIL_TIME })); // only event.slippery uses {s}
+        const s = this.cfg.OIL_TIME; // only event.slippery uses {s}
+        lines.push(t(label.detailKey, { s: Number.isInteger(s) ? s : formatDecimal(s) }));
+      }
+      // Star-9 items: what made this hit special
+      const combo = slickBefore && this.cfg.OILCOMBO_SKI_VX > 0 && (event === 'skijump' || event === 'ramp');
+      if (combo) lines.push(t('event.oilcombo'));
+      const isHelper = OBJECT_TYPES[obj.type].kind === 'helper';
+      if (isHelper && this.cfg.MATRIX_CHAIN_VX > 0 && this.tyre.chain > 1) {
+        lines.push(t('event.chain', { n: this.tyre.chain }));
       }
       this.showObjectText(obj, lines.join('\n'), label.tone === 'bad' ? '#ff5a4f' : '#5ee05e');
     }

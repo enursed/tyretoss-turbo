@@ -3,7 +3,8 @@
 // from the Game scene - all values come from the logic modules.
 
 import { CONFIG } from '../config.js';
-import { t, formatDistance, formatSpeed } from '../i18n.js';
+import { t, formatDistance, formatMeters, formatSpeed } from '../i18n.js';
+import { heightShown } from '../world/camera.js';
 import { storage } from '../systems/Storage.js';
 import { sound } from '../systems/Sound.js';
 import {
@@ -64,6 +65,20 @@ export default class HudScene extends Phaser.Scene {
         strokeThickness: 6,
       })
       .setOrigin(0, 0);
+
+    // Height above the road, under the speed: only while Rolli is high up.
+    this.heightOn = false;
+    this.heightText = this.add
+      .text(32, 72, '', {
+        fontFamily: FONT,
+        fontSize: '24px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        stroke: OUTLINE,
+        strokeThickness: 5,
+      })
+      .setOrigin(0, 0)
+      .setAlpha(0);
 
     // Best distance, top right: the saved best (across sessions) plus the
     // session best, whichever is higher.
@@ -137,7 +152,7 @@ export default class HudScene extends Phaser.Scene {
     this.debugText = null;
     if (isDebugOn(this.game)) {
       this.debugText = this.add
-        .text(12, 90, '', {
+        .text(12, 112, '', {
           fontFamily: 'monospace',
           fontSize: '16px',
           color: '#ffffff',
@@ -234,6 +249,12 @@ export default class HudScene extends Phaser.Scene {
 
     const speedKmh = tyre ? Math.hypot(tyre.vx, tyre.vy) * 3.6 : 0;
     this.speedText.setText(`${formatSpeed(speedKmh)} ${t('hud.speedUnit')}`);
+
+    const height = tyre ? tyre.y - CONFIG.TYRE_RADIUS : 0;
+    this.heightOn = heightShown(height, this.heightOn, CONFIG);
+    const fade = delta / CONFIG.HUD_HEIGHT_FADE_MS;
+    this.heightText.setAlpha(Phaser.Math.Clamp(this.heightText.alpha + (this.heightOn ? fade : -fade), 0, 1));
+    if (this.heightText.alpha > 0) this.heightText.setText(`\u2191 ${formatMeters(Math.max(0, height))}`);
 
     const best = Math.max(this.savedBest || 0, game.sessionBest || 0);
     this.bestText.setText(`${t('hud.best')}: ${formatDistance(best)}`);

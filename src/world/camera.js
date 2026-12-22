@@ -37,3 +37,8 @@ export function zoomForHeight(heightM, cfg) {
   const zoom = 1 - progress * (1 - min);
   return Math.max(min, zoom);
 }
+
+// Is the height display in the HUD on? `shown` is its state so far.
+export function heightShown(heightM, shown, cfg) {
+  return heightM >= (shown ? cfg.HUD_HEIGHT_HIDE_M : cfg.HUD_HEIGHT_SHOW_M);
+}

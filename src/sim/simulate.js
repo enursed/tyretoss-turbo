@@ -6,7 +6,7 @@
 import { CONFIG } from '../config.js';
 import { applyUpgrades } from '../progress.js';
 import { createTyre, stepTyre } from '../objects/Tyre.js';
-import { OBJECT_TYPES, overlaps } from '../world/objectTypes.js';
+import { OBJECT_TYPES, dodgeObstacle, overlaps } from '../world/objectTypes.js';
 import { TrackGenerator } from '../world/TrackGenerator.js';
 
 export function simulateThrow({
@@ -42,6 +42,8 @@ export function simulateThrow({
           obj.triggered = true; // each object triggers once
           objectsHit.push(obj.type);
           lastEvent = OBJECT_TYPES[obj.type].apply(tyre, cfg);
+        } else {
+          dodgeObstacle(tyre, obj, cfg);
         }
       }
     }

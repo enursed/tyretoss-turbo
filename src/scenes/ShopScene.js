@@ -260,6 +260,44 @@ const ICONS = {
       g.lineBetween((x + 1) * u, 12 * u, (x + 5) * u, 12 * u);
     }
   },
+  // dark screen with green code raining down: better physics
+  matrix: (g, u) => {
+    g.fillStyle(0x07140a, 1);
+    g.fillRoundedRect(4 * u, 4 * u, 40 * u, 40 * u, 6 * u);
+    // per column: x, y of the bright head, signs above it (fading upwards)
+    const columns = [[8, 24, 3], [15, 36, 5], [22, 18, 2], [29, 32, 4], [36, 38, 4]];
+    for (const [x, head, tail] of columns) {
+      for (let i = 0; i <= tail; i += 1) {
+        g.fillStyle(i === 0 ? 0xe4ffd0 : 0x39d353, i === 0 ? 1 : 1 - i * 0.17);
+        // every sign a little different: full, left or right half
+        const wide = (x + i) % 3 === 0;
+        g.fillRect((x + ((x + i) % 3 === 1 ? 2 : 0)) * u, (head - i * 6) * u, (wide ? 5 : 3) * u, 4 * u);
+      }
+    }
+    g.lineStyle(OUT_W, OUTLINE, 1);
+    g.strokeRoundedRect(4 * u, 4 * u, 40 * u, 40 * u, 6 * u);
+  },
+  // an oil drop in front of a ramp: slick onto the jump
+  oilcombo: (g, u) => {
+    const ramp = [{ x: 14 * u, y: 42 * u }, { x: 45 * u, y: 42 * u }, { x: 45 * u, y: 16 * u }];
+    g.fillStyle(0xe8842c, 1);
+    g.fillPoints(ramp, true);
+    g.lineStyle(OUT_W, OUTLINE, 1);
+    g.strokePoints(ramp, true);
+    // the drop: a circle with a point on top, blue sheen
+    const drop = [];
+    for (let i = 0; i <= 20; i += 1) {
+      const a = (-35 + (250 * i) / 20) * (Math.PI / 180);
+      drop.push({ x: (16 + 10 * Math.cos(a)) * u, y: (28 + 10 * Math.sin(a)) * u });
+    }
+    drop.push({ x: 16 * u, y: 5 * u });
+    g.fillStyle(0x14141a, 1);
+    g.fillPoints(drop, true);
+    g.lineStyle(2 * S, 0x5a8ae0, 1);
+    g.strokePoints(drop, true);
+    g.fillStyle(0x9fc0ff, 1);
+    g.fillEllipse(12.5 * u, 29 * u, 3.5 * u, 7 * u);
+  },
 };
 
 function makeIconTexture(scene, key, draw) {
@@ -280,7 +318,7 @@ export default class ShopScene extends Phaser.Scene {
     sound.setMusicMood('calm'); // workshop music: calm and quiet
     sound.setMusicIntensity(0.3);
 
-    // all twelve upgrades: the four base keys plus the prestige items
+    // every upgrade: the four base keys plus the prestige items
     for (const key of [...CONFIG.UPGRADE_KEYS, ...CONFIG.PRESTIGE_UPGRADE_KEYS]) {
       makeIconTexture(this, `up-${key}`, ICONS[key]);
     }
@@ -607,7 +645,7 @@ export default class ShopScene extends Phaser.Scene {
 
     if (!unlocked) {
       // where the buy button would be: the star count that unlocks the item.
-      // Right-aligned to the button's right edge, so eight stars still fit in
+      // Right-aligned to the button's right edge, so nine stars still fit in
       // the card (centred on the button they ran over the card border).
       card.add(
         this.add

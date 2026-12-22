@@ -4,6 +4,7 @@
 // never touches window.localStorage (tests pass a fake storage object instead).
 
 import { CONFIG } from '../config.js';
+import { cleanPlayerName } from '../playerName.js';
 import { defaultProgress, defaultLeaderboard, insertScore, clampPrestige, bestPerPlayer } from '../progress.js';
 
 const KEY_SETTINGS = 'tyretoss.settings';
@@ -120,14 +121,7 @@ export class LocalStorageBackend {
       return defaultLeaderboard(); // broken JSON -> defaults
     }
     if (!Array.isArray(parsed)) return defaultLeaderboard();
-    // keep only entries that look like scores
-    const entries = parsed.filter(
-      (e) =>
-        e !== null &&
-        typeof e === 'object' &&
-        typeof e.distance === 'number' &&
-        typeof e.name === 'string'
-    );
+    const entries = sanitizeEntries(parsed);
     return view === 'players' ? bestPerPlayer(entries) : entries;
   }
 
@@ -169,11 +163,11 @@ export class LocalStorageBackend {
       raw = null;
     }
     if (typeof raw !== 'string') return DEFAULT_PLAYER_NAME;
-    return raw.trim().slice(0, 16);
+    return cleanPlayerName(raw);
   }
 
   async savePlayerName(name) {
-    const cleaned = String(name).trim().slice(0, 16);
+    const cleaned = cleanPlayerName(String(name));
     this.storage.setItem(KEY_NAME, cleaned);
     return cleaned;
   }
@@ -274,7 +268,7 @@ export class RemoteLeaderboardBackend {
       const data = await this._request('GET', undefined, `view=record&id=${encodeURIComponent(id)}`);
       if (!data || typeof data !== 'object' || !data.record || typeof data.record !== 'object') return null;
       if (typeof data.distance !== 'number' || typeof data.name !== 'string') return null;
-      return data;
+      return { ...data, name: cleanPlayerName(data.name) || '?' };
     } catch {
       return null;
     }
@@ -361,16 +355,15 @@ export class RemoteLeaderboardBackend {
   }
 }
 
-// Same entry filter as LocalStorageBackend.loadLeaderboard(): keep only
-// objects with a string name and a number distance.
+// Keeps only entries that look like scores (string name, finite distance) and
+// cleans their names; a name with nothing visible in it becomes "?".
 export function sanitizeEntries(list) {
-  return list.filter(
-    (e) =>
-      e !== null &&
-      typeof e === 'object' &&
-      typeof e.distance === 'number' &&
-      typeof e.name === 'string',
-  );
+  return list
+    .filter(
+      (e) =>
+        e !== null && typeof e === 'object' && Number.isFinite(e.distance) && typeof e.name === 'string',
+    )
+    .map((e) => ({ ...e, name: cleanPlayerName(e.name) || '?' }));
 }
 
 // One shared instance. Constructing it does NOT touch window.localStorage,

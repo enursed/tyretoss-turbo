@@ -30,7 +30,7 @@ const CARD_ODD_ALPHA = 0.18;
 const MEDAL_R = 16;
 const MEDAL_COLORS = { 1: 0xffd23f, 2: 0xc8ccd2, 3: 0xd08a4a };
 
-// Prestige pill behind the name: fill per star count (1-8).
+// Prestige pill behind the name: fill per star count (1-9).
 const PILL_H = 26;
 const PILL_RADIUS = 13;
 

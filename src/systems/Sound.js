@@ -726,6 +726,13 @@ class SoundSystem {
 
   playEvent(name) {
     switch (name) {
+      case 'dodge':
+        // a soft whoosh past the ear
+        this._play((ctx, out, buf) => {
+          noiseBurst(ctx, out, buf, { dur: 0.16, vol: 0.09, filterFreq: 1500, q: 1.5 });
+          tone(ctx, out, { type: 'sine', freq: 900, endFreq: 420, dur: 0.16, vol: 0.04 });
+        });
+        break;
       case 'clamp':
         // metallic clang
         this._play((ctx, out, buf) => {

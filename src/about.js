@@ -28,6 +28,20 @@ export const ABOUT_STORY = {
 // Player-friendly release notes, NEWEST FIRST. One entry per version.
 export const RELEASE_NOTES = [
   {
+    version: '1.18.0',
+    date: '2026-12-22',
+    de: [
+      'Neuer Runderneuerungs-Stern: Der 9. Stern schaltet gleich zwei Dinge in der Werkstatt frei.',
+      'Matrix 2.0 belohnt knappes Ausweichen, gutes Timing und Schwung. Mit der Öl-Kombo geht es ölig über Schanze und Rampe noch weiter.',
+      'Fliegst du höher als 100 Meter, siehst du jetzt links im Himmel deine Höhe.',
+    ],
+    en: [
+      'New retread star: the 9th star unlocks two things at once in the workshop.',
+      'Matrix 2.0 rewards close dodges, good timing and momentum. With the oil combo you go even further when you hit a ski jump or ramp while slick.',
+      'Fly higher than 100 metres and you now see your height on the left of the sky.',
+    ],
+  },
+  {
     version: '1.17.1',
     date: '2026-12-22',
     de: ['Deine Sterne bleiben im Menü jetzt immer sichtbar, auch wenn du aus der Werkstatt zurückkommst.'],

@@ -23,6 +23,8 @@ export function defaultProgress() {
       shades: 0,
       ai: 0,
       weights: 0,
+      matrix: 0,
+      oilcombo: 0,
     },
     prestige: 0, // retread stars earned (0..CONFIG.PRESTIGE_MAX)
   };
@@ -46,13 +48,14 @@ export function clampPrestige(v) {
 
 // unlockedUpgradeKeys(prestige): the upgrade keys the player may buy and that
 // canRetread/retread care about - the four base keys plus the prestige items
-// unlocked by the retread stars (item i unlocks at star i + 1). The list is
-// sorted: base keys first, then turbo, shock, spring, radar, racing, shades,
-// ai, weights.
+// unlocked by the retread stars (CONFIG.PRESTIGE_UPGRADE_STARS). The list is
+// sorted: base keys first, then the items in the order of
+// CONFIG.PRESTIGE_UPGRADE_KEYS.
 export function unlockedUpgradeKeys(prestige) {
+  const stars = clampPrestige(prestige);
   return [
     ...CONFIG.UPGRADE_KEYS,
-    ...CONFIG.PRESTIGE_UPGRADE_KEYS.slice(0, clampPrestige(prestige)),
+    ...CONFIG.PRESTIGE_UPGRADE_KEYS.filter((key) => CONFIG.PRESTIGE_UPGRADE_STARS[key] <= stars),
   ];
 }
 
@@ -61,8 +64,7 @@ export function unlockedUpgradeKeys(prestige) {
 // key is unknown.
 export function unlockStars(key) {
   if (CONFIG.UPGRADE_KEYS.includes(key)) return 0;
-  const i = CONFIG.PRESTIGE_UPGRADE_KEYS.indexOf(key);
-  return i === -1 ? null : i + 1;
+  return CONFIG.PRESTIGE_UPGRADE_KEYS.includes(key) ? CONFIG.PRESTIGE_UPGRADE_STARS[key] : null;
 }
 
 // ---------- coins ----------
@@ -160,7 +162,7 @@ export function retread(progress) {
 // applyUpgrades(baseConfig, levels = {}, prestige = 0): returns a NEW config
 // object with the upgrade effects applied. The base config is never modified.
 // `levels` is { power, tank, quality, ramp, turbo, shock, spring, radar,
-// racing, shades, ai, weights } (missing entries count as 0); this function does NOT
+// racing, shades, ai, weights, matrix, oilcombo } (missing entries count as 0); this function does NOT
 // check whether a prestige item is unlocked. `prestige` are retread stars:
 // MAX_LAUNCH_SPEED gets an extra +PRESTIGE_POWER_BONUS per star, on top of
 // the power upgrade. Every level of `ai` (KI-Tuning) makes the effect of every
@@ -184,6 +186,8 @@ export function applyUpgrades(baseConfig, levels = {}, prestige = 0) {
   const shades = lvl('shades');
   const ai = lvl('ai');
   const weights = lvl('weights');
+  const matrix = lvl('matrix');
+  const oilcombo = lvl('oilcombo');
 
   // KI-Tuning: every ai level strengthens the effect of every OTHER upgrade
   // by +UPGRADE_AI_BOOST (2 %). fx() scales a per-level CONFIG effect value;
@@ -254,7 +258,7 @@ export function applyUpgrades(baseConfig, levels = {}, prestige = 0) {
     LAUNCH_BOOST:
       baseConfig.LAUNCH_BOOST +
       fx(CONFIG.UPGRADE_RAMP_BOOST) * ramp +
-      fx(CONFIG.UPGRADE_ITEM_BOOST) * (turbo + shock + spring + radar + racing + shades + ai + weights),
+      fx(CONFIG.UPGRADE_ITEM_BOOST) * (turbo + shock + spring + radar + racing + shades + ai + weights + matrix + oilcombo),
     // turbo: compressor helpers push harder
     COMPRESSOR_VX_BONUS:
       baseConfig.COMPRESSOR_VX_BONUS + fx(CONFIG.UPGRADE_TURBO_COMPRESSOR) * turbo,
@@ -279,6 +283,19 @@ export function applyUpgrades(baseConfig, levels = {}, prestige = 0) {
     JUMP_COST: baseConfig.JUMP_COST - fx(CONFIG.UPGRADE_SPRING_COST) * spring,
     // radar: more helper objects spawn (see spawnWeights above)
     SPAWN_WEIGHTS: spawnWeights,
+    // matrix: switches its rules on (0 = off). The leak time is no strength,
+    // so ai does not change it.
+    MATRIX_UP: fx(CONFIG.UPGRADE_MATRIX_UP) * matrix,
+    MATRIX_DODGE_VX: fx(CONFIG.UPGRADE_MATRIX_DODGE_VX) * matrix,
+    MATRIX_POTHOLE: fx(CONFIG.UPGRADE_MATRIX_POTHOLE) * matrix,
+    MATRIX_LEAK_S: CONFIG.UPGRADE_MATRIX_LEAK_S * matrix,
+    MATRIX_TRICK_UP: fx(CONFIG.UPGRADE_MATRIX_TRICK_UP) * matrix,
+    MATRIX_TRICK_VX: fx(CONFIG.UPGRADE_MATRIX_TRICK_VX) * matrix,
+    MATRIX_CHAIN_VX: fx(CONFIG.UPGRADE_MATRIX_CHAIN_VX) * matrix,
+    // oilcombo: the oil lasts longer, ramp and ski jump give more while slick
+    OIL_TIME: baseConfig.OIL_TIME + fx(CONFIG.UPGRADE_OILCOMBO_TIME) * oilcombo,
+    OILCOMBO_RAMP: fx(CONFIG.UPGRADE_OILCOMBO_RAMP) * oilcombo,
+    OILCOMBO_SKI_VX: fx(CONFIG.UPGRADE_OILCOMBO_SKI_VX) * oilcombo,
   };
 }
 

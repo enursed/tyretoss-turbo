@@ -285,6 +285,21 @@ export function hitFx(scene, obj, event, x, y) {
   }
 }
 
+// Matrix 2.0: green afterimages behind the tyre after a close dodge. Visual
+// only; they stay where they are and fade while Rolli flies on.
+export function dodgeFx(scene, sprite) {
+  for (let i = 1; i <= 4; i += 1) {
+    const ghost = scene.add
+      .image(sprite.x - i * 38, sprite.y, sprite.texture.key)
+      .setScale(sprite.scaleX, sprite.scaleY)
+      .setRotation(sprite.rotation)
+      .setTintFill(0x39ff14)
+      .setAlpha(0.5 - i * 0.09)
+      .setDepth(sprite.depth - 0.01);
+    scene.tweens.add({ targets: ghost, alpha: 0, duration: 260 + i * 60, onComplete: () => ghost.destroy() });
+  }
+}
+
 // ------------------------------------------------------------ oily tyre
 // While the oil works (tyre.oilTimer >= 0) the tyre glints and, when it
 // rolls, leaves dark marks on the road that fade out. Purely visual: reads

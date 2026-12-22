@@ -14,6 +14,7 @@
 
 import { CONFIG } from './config.js';
 import { clampPrestige } from './progress.js';
+import { cleanPlayerName } from './playerName.js';
 import { mulberry32 } from './random.js';
 import { validTour } from './world/tour.js';
 import { sanitizeProgress, sanitizeEntries } from './systems/Storage.js';
@@ -50,15 +51,42 @@ function validDate(value) {
   return typeof value === 'string' && !Number.isNaN(new Date(value).getTime()) ? value : null;
 }
 
+// The throw details of a leaderboard entry (see GameScene.onThrowEnded()).
+const STAT_NUMBERS = ['steps', 'tricks', 'helpers', 'bounces', 'topSpeed'];
+const END_REASONS = ['stopped', 'pothole', 'timeout'];
+
+function cleanStats(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const stats = {};
+  for (const key of STAT_NUMBERS) {
+    if (Number.isFinite(raw[key]) && raw[key] >= 0) stats[key] = raw[key];
+  }
+  if (END_REASONS.includes(raw.endReason)) stats.endReason = raw.endReason;
+  return stats;
+}
+
+function cleanEntry(raw) {
+  const entry = {
+    name: raw.name,
+    distance: raw.distance,
+    date: validDate(raw.date),
+    prestige: clampPrestige(raw.prestige),
+  };
+  if (typeof raw.id === 'string') entry.id = raw.id.slice(0, 40);
+  if (raw.stats !== undefined) entry.stats = cleanStats(raw.stats);
+  return entry;
+}
+
 // Only known fields with the expected types: a backup is text from outside.
 function cleanBackup(raw) {
   return {
     savedAt: validDate(raw.savedAt),
     progress: sanitizeProgress(raw.progress),
-    name: typeof raw.name === 'string' ? raw.name.trim().slice(0, 16) : '',
+    name: cleanPlayerName(raw.name),
     tour: validTour(raw.tour, CONFIG) ? { deck: raw.tour.deck, pos: raw.tour.pos } : null,
     leaderboard: sanitizeEntries(Array.isArray(raw.leaderboard) ? raw.leaderboard : [])
-      .map((e) => ({ ...e, name: e.name.slice(0, 16), date: validDate(e.date), prestige: clampPrestige(e.prestige) }))
+      .filter((e) => e.distance >= 0)
+      .map(cleanEntry)
       .sort((a, b) => b.distance - a.distance)
       .slice(0, CONFIG.LEADERBOARD_MAX),
   };
@@ -106,8 +134,20 @@ export async function collectBackup(storage, now = new Date()) {
   };
 }
 
-// Replaces the saved game with `data` (from decodeBackup).
+// Replaces the saved game with `data` (from decodeBackup). All or nothing: if
+// the browser refuses a part (storage full), the old saved game is put back
+// and the error goes on to the caller.
 export async function restoreBackup(storage, data) {
+  const before = await collectBackup(storage);
+  try {
+    await writeBackup(storage, data);
+  } catch (error) {
+    await writeBackup(storage, before);
+    throw error;
+  }
+}
+
+async function writeBackup(storage, data) {
   await storage.saveProgress(data.progress);
   await storage.savePlayerName(data.name);
   storage.saveTour(data.tour);

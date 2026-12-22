@@ -7,12 +7,22 @@
 
 import { applyUpgrades } from '../progress.js';
 import { createTyre, stepTyre, tryJump } from '../objects/Tyre.js';
-import { OBJECT_TYPES, overlaps } from '../world/objectTypes.js';
+import { OBJECT_TYPES, dodgeObstacle, overlaps } from '../world/objectTypes.js';
 import { TrackGenerator } from '../world/TrackGenerator.js';
 import { physicsBase } from './physicsCompat.js';
 
+// The slingshot cannot give more than power 1 or an angle outside 0..90
+// degrees. A made-up record with a huge power would fly so far that building
+// its track freezes the browser, so it is refused before the first step.
+// api/leaderboard.php checks the same limits (validateRecord()).
+function possibleThrow({ angleDeg, power }) {
+  return angleDeg >= 0 && angleDeg <= 90 && power >= 0 && power <= 1;
+}
+
 // "base" defaults to the physics of the version the record was thrown with.
+// Throws an Error for a record the game can never produce.
 export function replayThrow(record, base = physicsBase(record)) {
+  if (!possibleThrow(record)) throw new Error('impossible throw');
   // The record carries upgrade LEVELS and prestige; applyUpgrades() turns
   // them into the effective config, exactly like the game scene does.
   const cfg = applyUpgrades(base, record.upgrades, record.prestige);
@@ -55,6 +65,8 @@ export function replayThrow(record, base = physicsBase(record)) {
         const def = OBJECT_TYPES[obj.type];
         lastEvent = def.apply(tyre, cfg);
         if (def.kind === 'helper') helpers += 1;
+      } else {
+        dodgeObstacle(tyre, obj, cfg);
       }
     }
 

@@ -7,7 +7,7 @@ export const CONFIG = {
   DRIVE_LINE_OFFSET_PX: 40, // drive line (far lane) = ROAD_TOP_Y + this
 
   // version label shown in the menu
-  VERSION: '1.17.1',
+  VERSION: '1.18.0',
 
   // physics
   GRAVITY: 20, // m/s^2
@@ -123,7 +123,9 @@ export const CONFIG = {
   COIN_PER_HELPER: 25, // bonus coins per helper object hit
   LEADERBOARD_MAX: 10,
   UPGRADE_KEYS: ['power', 'tank', 'quality', 'ramp'],
-  PRESTIGE_UPGRADE_KEYS: ['turbo', 'shock', 'spring', 'radar', 'racing', 'shades', 'ai', 'weights'], // item i unlocks at prestige star i + 1
+  PRESTIGE_UPGRADE_KEYS: ['turbo', 'shock', 'spring', 'radar', 'racing', 'shades', 'ai', 'weights', 'matrix', 'oilcombo'],
+  // the retread star that unlocks each of them (api/leaderboard.php has the same)
+  PRESTIGE_UPGRADE_STARS: { turbo: 1, shock: 2, spring: 3, radar: 4, racing: 5, shades: 6, ai: 7, weights: 8, matrix: 9, oilcombo: 9 },
   UPGRADE_LEVEL_MAX: 5,
   // Prices are fitted by `bin/balance --fit` (target: ~80 throws until
   // everything is maxed). Never tune them by hand.
@@ -144,6 +146,8 @@ export const CONFIG = {
     shades: 3600, // like the other items, not fitted by bin/balance
     ai: 4800, // like the other items, not fitted by bin/balance
     weights: 6400, // like the other items, not fitted by bin/balance
+    matrix: 8500, // like the other items, not fitted by bin/balance
+    oilcombo: 8500, // like the other items, not fitted by bin/balance
   },
   // effective values per level (applied by applyUpgrades)
   UPGRADE_POWER_SPEED: 0.1, // +10 % MAX_LAUNCH_SPEED per level
@@ -177,26 +181,61 @@ export const CONFIG = {
   // the fx() wrapper in applyUpgrades) and adds UPGRADE_ITEM_BOOST to the
   // launch boost like the other prestige items.
   UPGRADE_AI_BOOST: 0.02,
+  // Matrix 2.0 ('matrix'): better physics, see docs/prompts/matrix-2.md for the
+  // rules and the measurements. Per level:
+  UPGRADE_MATRIX_UP: 0.2, // share of Rolli's own momentum kept at helpers and the ramp
+  UPGRADE_MATRIX_DODGE_VX: 0.15, // m/s forward for a close jump over an obstacle
+  UPGRADE_MATRIX_POTHOLE: 0.05, // smaller speed loss at the pothole at full speed
+  UPGRADE_MATRIX_LEAK_S: 0.6, // s the nails take to let the air out (not strengthened by ai)
+  UPGRADE_MATRIX_TRICK_UP: 0.1, // of JUMP_SPEED on top of a trick jump pressed at once
+  UPGRADE_MATRIX_TRICK_VX: 0.2, // m/s forward for a trick jump pressed at once
+  UPGRADE_MATRIX_CHAIN_VX: 0.03, // m/s forward per link of a helper chain
+  // The live values applyUpgrades() fills in, 0 = rule off:
+  MATRIX_UP: 0,
+  MATRIX_DODGE_VX: 0,
+  MATRIX_POTHOLE: 0,
+  MATRIX_LEAK_S: 0,
+  MATRIX_TRICK_UP: 0,
+  MATRIX_TRICK_VX: 0,
+  MATRIX_CHAIN_VX: 0,
+  // Fixed limits of the rules:
+  MATRIX_DODGE_GAP_M: 1, // "close" = less air than this between tyre and obstacle
+  MATRIX_POTHOLE_VX: 40, // m/s from which the pothole rule works fully
+  MATRIX_CHAIN_MAX: 4, // the chain bonus grows for this many links
+  MATRIX_PERFECT_LABEL: 0.6, // visual: "Perfect!" from this trick quality (pressed within 0.1 s)
+  // Oil combo ('oilcombo'): a ramp or ski jump while the oil is still on the
+  // tread. Per level:
+  UPGRADE_OILCOMBO_TIME: 0.4, // OIL_TIME +0.4 s
+  UPGRADE_OILCOMBO_RAMP: 0.2, // share of the ramp's speed loss that disappears
+  UPGRADE_OILCOMBO_SKI_VX: 0.4, // m/s forward at the ski jump
+  // The live values, 0 = rule off:
+  OILCOMBO_RAMP: 0,
+  OILCOMBO_SKI_VX: 0,
   RADAR_HELPER_TYPES: ['compressor', 'skijump', 'oil', 'lift'], // the helper object types (kind 'helper')
 
   // prestige ("retread" / "Runderneuerung"): with all upgrades maxed the
   // player can start over for a star. Each star permanently boosts coins and
   // launch speed (see clampPrestige / canRetread / retread in src/progress.js).
-  PRESTIGE_MAX: 8, // at most 8 retreads (stars)
+  PRESTIGE_MAX: 9, // at most 9 retreads (stars)
   PRESTIGE_COIN_BONUS: 0.25, // +25 % coins per throw per star
   PRESTIGE_POWER_BONUS: 0.05, // +5 % MAX_LAUNCH_SPEED per star (on top of the power upgrade)
   // Rim colour per star: index 0 is the classic silver (prestige 0), then one
-  // colour per retread star (PRESTIGE_MAX = 8).
-  PRESTIGE_RIM_COLORS: [0xc9ccd4, 0xcd7f32, 0xf2c230, 0xd9534f, 0x4a90e2, 0x9b59b6, 0x2fbf71, 0xff4fa3, 0xff7f11],
+  // colour per retread star (PRESTIGE_MAX = 9).
+  PRESTIGE_RIM_COLORS: [0xc9ccd4, 0xcd7f32, 0xf2c230, 0xd9534f, 0x4a90e2, 0x9b59b6, 0x2fbf71, 0xff4fa3, 0xff7f11, 0xa6ff00],
   // Fill of the star pill ("★ 3") in the leaderboard, light so the dark label
   // stays readable. Index = stars; index 0 is unused (no pill without stars).
   // Keep the length PRESTIGE_MAX + 1 - a missing entry draws a black pill.
-  PRESTIGE_PILL_COLORS: [0xffffff, 0xd08a4a, 0xc8ccd2, 0xffd23f, 0x5fd3c8, 0xc58cff, 0x7ddc9e, 0xff9ccc, 0xffb066],
+  PRESTIGE_PILL_COLORS: [0xffffff, 0xd08a4a, 0xc8ccd2, 0xffd23f, 0x5fd3c8, 0xc58cff, 0x7ddc9e, 0xff9ccc, 0xffb066, 0xd0ff80],
 
   // camera zoom (phase 3). zoomForHeight() in src/world/camera.js is the
   // only user of these; camera.js must stay free of Phaser.
   ZOOM_START_HEIGHT: 12, // m above the road where the zoom-out starts
   ZOOM_MIN: 0.5, // the zoom never goes below this
+  // height display in the HUD (visual only): appears from SHOW_M on and goes
+  // away below HIDE_M, so it does not flicker around the limit
+  HUD_HEIGHT_SHOW_M: 100,
+  HUD_HEIGHT_HIDE_M: 90,
+  HUD_HEIGHT_FADE_MS: 300,
   ZOOM_LERP: 3.5, // per-second smoothing of the camera zoom
   MARKER_SPACING_M: 50, // roadside distance sign every N metres
 

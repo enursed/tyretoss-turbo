@@ -210,6 +210,7 @@ function fillTable(now, backup) {
     ['upgrades', (d) => formatCoins(upgradeLevels(d.progress))],
     ['best', (d) => formatDistance(d.progress.best)],
     ['name', (d) => d.name || '\u2013'],
+    ['entries', (d) => formatCoins(d.leaderboard.length)],
   ];
   els.table.textContent = '';
   const addRow = (cells, tag) => {

@@ -5,6 +5,7 @@
 // on the input never reach Phaser's window-level keyboard listeners.
 
 import { t } from '../i18n.js';
+import { cleanPlayerName, PLAYER_NAME_MAX } from '../playerName.js';
 
 let els = null; // cached DOM elements, filled on first use
 let wired = false;
@@ -30,7 +31,7 @@ function wire() {
 
   // The callback must be read BEFORE hideNameOverlay(): hiding clears it.
   const doSubmit = () => {
-    const name = e.input.value.trim().slice(0, 16);
+    const name = cleanPlayerName(e.input.value);
     if (!name) return; // an empty name is not a score
     const cb = onSubmit;
     onSubmit = null;
@@ -70,8 +71,8 @@ export function showNameOverlay({ defaultName = '', onSubmit: callback }) {
   e.label.textContent = t('name.label');
   e.submit.textContent = t('name.submit');
   e.cancel.textContent = t('name.cancel');
-  e.input.value = String(defaultName || '').slice(0, 16);
-  e.input.maxLength = 16;
+  e.input.value = cleanPlayerName(defaultName);
+  e.input.maxLength = PLAYER_NAME_MAX;
   onSubmit = callback;
   e.overlay.hidden = false;
   e.input.focus();
