@@ -140,6 +140,16 @@ export class LocalStorageBackend {
     return { leaderboard, rank };
   }
 
+  // The list in this browser, for the progress backup (src/backup.js).
+  loadLocalLeaderboard() {
+    return this.loadLeaderboard();
+  }
+
+  async saveLocalLeaderboard(list) {
+    this.storage.setItem(KEY_LEADERBOARD, JSON.stringify(list));
+    return list;
+  }
+
   // Throw records live on the server only - nothing to watch locally.
   async loadThrowRecord() {
     return null;
@@ -171,7 +181,7 @@ export class LocalStorageBackend {
 
 // Defensive normalisation of stored progress: numbers, clamps, all upgrade
 // keys present. Anything unexpected falls back to the defaults.
-function sanitizeProgress(parsed) {
+export function sanitizeProgress(parsed) {
   const base = defaultProgress();
   const coins = Number(parsed.coins);
   const best = Number(parsed.best);
@@ -305,6 +315,14 @@ export class RemoteLeaderboardBackend {
     return this._local.saveProgress(progress);
   }
 
+  loadLocalLeaderboard() {
+    return this._local.loadLocalLeaderboard();
+  }
+
+  saveLocalLeaderboard(list) {
+    return this._local.saveLocalLeaderboard(list);
+  }
+
   loadPlayerName() {
     return this._local.loadPlayerName();
   }
@@ -345,7 +363,7 @@ export class RemoteLeaderboardBackend {
 
 // Same entry filter as LocalStorageBackend.loadLeaderboard(): keep only
 // objects with a string name and a number distance.
-function sanitizeEntries(list) {
+export function sanitizeEntries(list) {
   return list.filter(
     (e) =>
       e !== null &&

@@ -156,6 +156,97 @@
       background: #e8e8e8;
       color: #5a5f66;
     }
+
+    /* Progress backup (opened from the menu's "saved game" label). Same comic
+       style as the other cards. Filled by src/systems/backupOverlay.js. Only
+       #backup-content scrolls, so the buttons stay visible on a phone. */
+    #backup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    #backup-overlay [hidden], #backup-overlay[hidden] { display: none; }
+    #backup-card {
+      background: #ffffff;
+      border: 4px solid #1a1a1a;
+      border-radius: 16px;
+      padding: 24px 32px;
+      width: 600px;
+      max-width: calc(100vw - 16px);
+      max-height: calc(100% - 16px);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, sans-serif;
+      color: #1a1a1a;
+    }
+    #backup-title {
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+      text-align: center;
+    }
+    #backup-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    #backup-content h2 {
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: 20px;
+      font-weight: 900;
+      margin: 14px 0 6px;
+    }
+    #backup-content p { font-size: 16px; line-height: 1.4; margin: 0 0 8px; }
+    #backup-content textarea {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      height: 64px;
+      resize: none;
+      font-family: monospace;
+      font-size: 16px; /* smaller makes iOS zoom in on focus */
+      padding: 8px 10px;
+      border: 3px solid #1a1a1a;
+      border-radius: 8px;
+      word-break: break-all;
+    }
+    #backup-code { background: #f3f3f3; }
+    #backup-table { width: 100%; border-collapse: collapse; font-size: 17px; }
+    #backup-table th, #backup-table td {
+      padding: 6px 8px;
+      text-align: right;
+      border-bottom: 1px solid #d0d0d0;
+    }
+    #backup-table th:first-child { text-align: left; }
+    #backup-message { min-height: 22px; margin-top: 10px; font-size: 16px; font-weight: bold; text-align: center; color: #2c7d38; }
+    #backup-message.error { color: #c22a12; }
+    .backup-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; justify-content: center; }
+    .backup-buttons button {
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 900;
+      padding: 10px 18px;
+      border: 3px solid #1a1a1a;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #3fae4e;
+      color: #ffffff;
+    }
+    .backup-buttons button.quiet { background: #e8e8e8; color: #5a5f66; }
+    @media (max-height: 640px) {
+      #backup-card { padding: 8px 20px; width: 720px; }
+      #backup-content h2 { margin-top: 4px; }
+      #backup-content textarea { height: clamp(36px, calc(100vh - 295px), 64px); }
+      #backup-table th, #backup-table td { padding: 2px 8px; }
+      #backup-message { margin-top: 4px; }
+      .backup-buttons { gap: 8px; margin-top: 8px; }
+      .backup-buttons button { font-size: 14px; padding: 8px 10px; }
+    }
+    /* Phones and small tablets held sideways: save and load next to each other, no scrolling. */
+    @media (max-height: 640px) and (min-width: 600px) {
+      #backup-main:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
 </head>
@@ -183,6 +274,47 @@
       <div id="about-content"></div>
       <div id="about-buttons">
         <button id="about-back" type="button"></button>
+      </div>
+    </div>
+  </div>
+  <!-- Progress backup: backupOverlay.js fills every data-t node via t(). -->
+  <div id="backup-overlay" hidden>
+    <div id="backup-card">
+      <div id="backup-title"></div>
+      <div id="backup-content">
+        <div id="backup-main">
+          <section>
+            <h2 data-t="backup.saveTitle"></h2>
+            <p data-t="backup.saveHint"></p>
+            <textarea id="backup-code" readonly spellcheck="false"></textarea>
+            <div class="backup-buttons">
+              <button id="backup-copy" type="button" data-t="backup.copy"></button>
+              <button id="backup-download" type="button" data-t="backup.download"></button>
+            </div>
+          </section>
+          <section>
+            <h2 data-t="backup.loadTitle"></h2>
+            <p data-t="backup.loadHint"></p>
+            <textarea id="backup-input" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+            <div class="backup-buttons">
+              <button id="backup-load" type="button" data-t="backup.load"></button>
+              <button id="backup-open-file" type="button" data-t="backup.openFile"></button>
+            </div>
+            <input id="backup-file" type="file" accept=".txt,text/plain" hidden>
+          </section>
+        </div>
+        <div id="backup-confirm" hidden>
+          <p data-t="backup.confirmHint"></p>
+          <table id="backup-table"></table>
+        </div>
+      </div>
+      <div id="backup-message" role="status"></div>
+      <div id="backup-main-buttons" class="backup-buttons">
+        <button id="backup-back" type="button" class="quiet" data-t="backup.back"></button>
+      </div>
+      <div id="backup-confirm-buttons" class="backup-buttons" hidden>
+        <button id="backup-replace" type="button" data-t="backup.replace"></button>
+        <button id="backup-cancel" type="button" class="quiet" data-t="backup.cancel"></button>
       </div>
     </div>
   </div>

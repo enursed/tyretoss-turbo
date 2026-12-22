@@ -28,6 +28,16 @@ export const ABOUT_STORY = {
 // Player-friendly release notes, NEWEST FIRST. One entry per version.
 export const RELEASE_NOTES = [
   {
+    version: '1.17.0',
+    date: '2026-12-22',
+    de: [
+      'Nimm deinen Spielstand mit: Unter „Spielstand“ unten links im Menü kannst du ihn als Code kopieren oder als Datei speichern und in einem anderen Browser wieder laden.',
+    ],
+    en: [
+      'Take your game with you: under "Saved game" at the bottom left of the menu you can copy it as a code or save it as a file and load it in another browser.',
+    ],
+  },
+  {
     version: '1.16.6',
     date: '2026-12-18',
     de: ['Im Vollbild auf Tablet und Handy erscheint die Namenseingabe für die Bestenliste jetzt wieder vorne.'],

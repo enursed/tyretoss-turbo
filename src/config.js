@@ -7,7 +7,7 @@ export const CONFIG = {
   DRIVE_LINE_OFFSET_PX: 40, // drive line (far lane) = ROAD_TOP_Y + this
 
   // version label shown in the menu
-  VERSION: '1.16.6',
+  VERSION: '1.17.0',
 
   // physics
   GRAVITY: 20, // m/s^2

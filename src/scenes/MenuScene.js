@@ -6,6 +6,7 @@ import { storage } from '../systems/Storage.js';
 import { sound } from '../systems/Sound.js';
 import { isMuted, toggleMuted, drawMuteButton, isMusicOn, toggleMusic, drawMusicButton } from '../systems/mute.js';
 import { showAboutOverlay, hideAboutOverlay } from '../systems/aboutOverlay.js';
+import { showBackupOverlay, hideBackupOverlay } from '../systems/backupOverlay.js';
 import { RolliFace, Launcher } from '../world/rolli.js';
 import { tyreView, TYRE_SQUASH } from '../world/tyreView.js';
 import { dayAt } from '../world/scenery.js';
@@ -55,23 +56,10 @@ export default class MenuScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(10);
 
-    // Version label, bottom-right corner (same style as the hint, no i18n key).
-    // Clickable: opens the About page (Rolli's story + release notes).
-    const versionLabel = this.add
-      .text(1280 - 16, 720 - 16, 'v' + CONFIG.VERSION, {
-        fontFamily: 'Arial, sans-serif',
-        fontSize: '18px',
-        color: '#ffffff',
-        stroke: '#1a1a1a',
-        strokeThickness: 3,
-      })
-      .setOrigin(1, 1)
-      .setDepth(10);
-    versionLabel.setInteractive({ useHandCursor: true });
-    versionLabel.on('pointerover', () => versionLabel.setColor('#ffd23f'));
-    versionLabel.on('pointerout', () => versionLabel.setColor('#ffffff'));
-    versionLabel.on('pointerup', () => this.openAbout());
-    this.versionLabel = versionLabel;
+    // Corner labels: the version (bottom right, no i18n key) opens the About
+    // page, the saved game (bottom left) opens the progress backup.
+    this.versionLabel = this.cornerLabel(1280 - 16, 1, 'v' + CONFIG.VERSION, () => this.openAbout());
+    this.backupLabel = this.cornerLabel(16, 0, t('menu.backup'), () => this.openBackup());
 
     // The keyboard plugin survives scene restarts; make sure a stale
     // "disabled" (about overlay was open on a previous visit) cannot block
@@ -79,10 +67,11 @@ export default class MenuScene extends Phaser.Scene {
     this.input.keyboard.enabled = true;
     this.input.keyboard.on('keydown-ENTER', () => this.startGame());
 
-    // The about overlay is HTML and outlives the scene: never let it leak
+    // The overlays are HTML and outlive the scene: never let one leak
     // into another screen (e.g. the language switcher restarts this scene).
     this.events.once('shutdown', () => {
       hideAboutOverlay();
+      hideBackupOverlay();
       if (this.menuFace) this.menuFace.destroy();
       if (this.menuLauncher) this.menuLauncher.destroy();
       if (this.menuLauncherShadow) this.menuLauncherShadow.destroy();
@@ -90,26 +79,69 @@ export default class MenuScene extends Phaser.Scene {
     });
   }
 
-  // About page: HTML overlay above the canvas. The menu keyboard is off while
-  // it is open so Enter cannot start a game behind the card; onClose puts it
-  // back on.
-  openAbout() {
+  // Small clickable text in a bottom corner (same style as the hint). The hit
+  // area is larger than the text so a finger does not miss it.
+  cornerLabel(x, originX, text, action) {
+    const label = this.add
+      .text(x, 720 - 16, text, {
+        fontFamily: 'Arial, sans-serif',
+        fontSize: '18px',
+        color: '#ffffff',
+        stroke: '#1a1a1a',
+        strokeThickness: 3,
+      })
+      .setOrigin(originX, 1)
+      .setDepth(10);
+    label.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(-16, -16, label.width + 32, label.height + 32),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      useHandCursor: true,
+    });
+    label.on('pointerover', () => label.setColor('#ffd23f'));
+    label.on('pointerout', () => label.setColor('#ffffff'));
+    label.on('pointerup', action);
+    return label;
+  }
+
+  // The menu ignores keys and pointers while an HTML overlay is open.
+  lockInput() {
     sound.unlock(); // first user click creates/resumes the AudioContext
     sound.click();
+    // Enter must not start a game behind the card.
     this.input.keyboard.enabled = false;
     // Phaser also listens for mouse/touch on window, so a click on the HTML
     // card still hit-tests the menu buttons underneath (e.g. Back above the
     // Workshop button started the shop). The menu ignores pointers while the
     // overlay is open.
     this.input.enabled = false;
+  }
+
+  unlockInput() {
+    this.input.keyboard.enabled = true;
+    this.input.enabled = true;
+    // The overlay covered the label, so 'pointerout' never fired: reset the
+    // hover colour by hand.
+    this.versionLabel.setColor('#ffffff');
+    this.backupLabel.setColor('#ffffff');
+  }
+
+  openAbout() {
+    this.lockInput();
     showAboutOverlay({
       tyreImage: this.textures.getBase64('tyre-about'), // Rolli with face
-      onClose: () => {
-        this.input.keyboard.enabled = true;
-        this.input.enabled = true;
-        // The overlay covered the label, so 'pointerout' never fired: reset
-        // the hover colour by hand.
-        this.versionLabel.setColor('#ffffff');
+      onClose: () => this.unlockInput(),
+    });
+  }
+
+  openBackup() {
+    this.lockInput();
+    showBackupOverlay({
+      onClose: (changed) => {
+        this.unlockInput();
+        if (!changed) return;
+        // The HUD record is max(saved, session): forget the old session best.
+        this.registry.set('ttSessionBest', 0);
+        this.scene.restart(); // coins, stars and Rolli from the loaded backup
       },
     });
   }
