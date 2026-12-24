@@ -28,6 +28,20 @@ export const ABOUT_STORY = {
 // Player-friendly release notes, NEWEST FIRST. One entry per version.
 export const RELEASE_NOTES = [
   {
+    version: '1.19.0',
+    date: '2026-12-24',
+    de: [
+      'Frohe Weihnachten! Im Dezember stehen überall geschmückte Bäume und Geschenke, und nachts fliegt der Weihnachtsmann vorbei.',
+      'An Silvester und Neujahr gibt es ein Feuerwerk am Himmel.',
+      'Das Nordlicht in der Eisbärbucht leuchtet jetzt viel schöner.',
+    ],
+    en: [
+      'Merry Christmas! In December there are decorated trees and presents everywhere, and Santa flies by at night.',
+      "On New Year's Eve and New Year's Day there are fireworks in the sky.",
+      'The northern lights in Polar Bear Bay now glow much more beautifully.',
+    ],
+  },
+  {
     version: '1.18.0',
     date: '2026-12-22',
     de: [

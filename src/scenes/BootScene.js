@@ -9,6 +9,7 @@ import { setLanguage, detectLanguage } from '../i18n.js';
 import { mulberry32 } from '../random.js';
 import { ZONE_DRAW } from '../world/zones/index.js';
 import { buildSkyTextures } from '../world/skyArt.js';
+import { buildAuroraTexture } from '../world/aurora.js';
 import { OBJECT_ART, DECAL_ART, OBJECT_VARIANTS } from '../world/objectArt.js';
 import { ROADSIDE_ART, roadsideTextureKey } from '../world/roadsideArt.js';
 import {
@@ -24,32 +25,11 @@ import {
 import { TYRE_SQUASH, FLAT_SQUASH } from '../world/tyreView.js';
 import { drawShadowTexture } from '../world/shadow.js';
 import { canWatch } from '../replayWatch.js';
+import { makeTexture, makeParallaxTexture } from '../world/textures.js';
 
 const OUTLINE = 0x1a1a1a; // the bold comic outline colour
 const S = 3; // textures are drawn at 3x and displayed at 1/3 scale
 const OUT_W = 3 * S; // 3 px dark stroke on screen
-
-// Helper: draw with Graphics, bake into a texture, throw the Graphics away.
-function makeTexture(scene, key, w, h, draw) {
-  const g = scene.add.graphics();
-  draw(g, w, h);
-  g.generateTexture(key, w, h);
-  g.destroy();
-}
-
-// Parallax layer textures are 4 px taller than their content: the extra 4
-// rows at the BOTTOM stay fully transparent. A TileSprite repeats its texture
-// vertically, so when the camera zooms out the GPU samples between pixels and
-// the top row would pick up colour from the bottom row (e.g. the feet of the
-// buildings in mid-city) - a dashed line at the top edge of the layer. The
-// transparent band stops that. The draw callback still receives the ORIGINAL
-// h, so the visible content is drawn exactly as before and does not move;
-// GameScene gives the TileSprites the new height (+4), the extra band hangs
-// below the layer hidden behind the verge / road. The top row of every layer
-// texture is transparent as well (all content is drawn away from the top).
-function makeParallaxTexture(scene, key, w, h, draw) {
-  makeTexture(scene, key, w, h + 4, (g) => draw(g, w, h));
-}
 
 // Object textures use the sizes from objectTypes.js * PX_PER_METER * S.
 // Each side-on type has OBJECT_VARIANTS colour variants (obj-<type>-<v>);
@@ -323,8 +303,10 @@ function buildTextures(scene) {
   });
 
   // Living sky: the three parallax cloud layers plus birds, balloons, plane,
-  // banner, zeppelin, shooting star and aurora textures (src/world/skyArt.js).
+  // banner, zeppelin and shooting star textures (src/world/skyArt.js); the
+  // northern lights come from src/world/aurora.js.
   buildSkyTextures(scene, makeTexture, makeParallaxTexture);
+  buildAuroraTexture(scene);
 
   // roadside marker post (drawn at 3x, shown at 1/3 scale): wooden stake
   // with a white plate on top - the distance label is a Text above it.

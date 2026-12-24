@@ -7,7 +7,7 @@ export const CONFIG = {
   DRIVE_LINE_OFFSET_PX: 40, // drive line (far lane) = ROAD_TOP_Y + this
 
   // version label shown in the menu
-  VERSION: '1.18.0',
+  VERSION: '1.19.0',
 
   // physics
   GRAVITY: 20, // m/s^2
@@ -255,11 +255,12 @@ export const CONFIG = {
   ZONE_ORDER: ['city', 'tulips', 'harbour', 'mountains', 'sahara', 'savanna', 'arctic', 'japan', 'jungle', 'outback', 'coast'],
   ZONE_LENGTHS_M: [250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750], // zone i covers this many metres
   ZONE_REPEAT_LENGTH_M: 800, // after the first eleven the order repeats from 'city'
-  ZONE_BLEND_M: 80, // crossfade length, ending exactly at the zone boundary
+  ZONE_BLEND_M: 80, // zoneAt().blend runs over this length, ending exactly at the zone boundary
   // Zone changes wipe across the screen layer by layer: a boundary moves with
-  // the layer's parallax factor (but at least ZONE_EDGE_MIN_FACTOR, so even
-  // fully zoomed out at most one boundary is visible: 2 * 640 / (ZOOM_MIN *
-  // factor) / PX_PER_METER = 213 m < shortest zone). The edge is soft:
+  // the layer's parallax factor, the middle layer together with the near one.
+  // It is at least ZONE_EDGE_MIN_FACTOR, so even fully zoomed out at most one
+  // boundary is visible: 2 * 640 / (ZOOM_MIN * factor) / PX_PER_METER = 213 m
+  // < shortest zone. The edge is soft:
   // ZONE_EDGE_SLICES alpha steps over ZONE_EDGE_WIDTH_PX[layer] pixels.
   ZONE_EDGE_MIN_FACTOR: 0.3,
   ZONE_EDGE_MARGIN_PX: 200, // handle edges this far outside the view too
@@ -300,6 +301,7 @@ export const CONFIG = {
   ROADSIDE_SLOT_M: 5, // roadside props: one roll per slot of the road
   ROADSIDE_CHANCE: 0.45, // probability that a slot holds a prop
   ROADSIDE_START_M: 8, // no props around the launcher
+  ROADSIDE_BLEND_M: 20, // props of the next zone may stand this far before the boundary
   ROADSIDE_BASE_OFFSET_PX: 14, // props stand this far above the road edge (on the verge)
   ROADSIDE_SCALE: 1.6, // shown this much bigger than drawn at 1x (textures are 3x, so still sharp)
   ROADSIDE_DEPTH: -1.5, // in front of the verge (-2), behind road objects and the tyre
@@ -324,6 +326,25 @@ export const CONFIG = {
   AURORA_FADE_M: 80, // northern lights fade in/out at the zone edges
   AURORA_ZONE: 'arctic',
   ZONE_BANNER_HOLD_MS: 1600, // how long the zone banner stays on screen
+
+  // ------------------------------------------------------- winter season
+  // Decoration from December to 6 January (calendar: src/world/season.js,
+  // drawing: src/world/seasonArt.js, sky: src/world/seasonSky.js). Visual only.
+  DAY_OFFSET_M: 0, // the day clock starts this far into the cycle (set per season)
+  WINTER_EVENING_OFFSET_M: 1800, // 24, 31 December and 1 January: throws start at dusk
+  WINTER_TREE_SHARE: 0.4, // share of the roadside props that become a decorated tree
+  WINTER_GIFT_SHARE: 0.5, // share of these trees with presents
+  SANTA_FIRST_M: 60, // first visit this far into the night
+  SANTA_SLOT_M: 600, // then at most one visit in this distance ...
+  SANTA_CHANCE: 0.5, // ... with this probability
+  SANTA_BEFORE_DAWN_M: 150, // no new visit this shortly before the day
+  SANTA_FLIGHT_MS: 4500, // time to cross the screen
+  SANTA_Y: 200, // screen height of his path
+  FIREWORK_MIN_GAP_MS: 500, // at most two bursts per second (photosensitivity: below three)
+  FIREWORK_ROCKET_MS: 600, // climb
+  FIREWORK_BURST_MS: 1400, // burst and fade
+  FIREWORK_ROCKET_MAX_ALT_M: 30, // from this camera height on only bursts, no climbing rockets
+  FIREWORK_COLORS: [0xff5a4a, 0xffd23f, 0x5ee07a, 0x6ab8ff, 0xe58aff],
 
   // juice (phase 3)
   DUST_PARTICLES: 8, // dust puffs per bounce

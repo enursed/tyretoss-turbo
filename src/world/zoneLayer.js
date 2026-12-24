@@ -12,11 +12,13 @@
 
 import { CONFIG } from '../config.js';
 import { zoneEdgeOnScreen } from './scenery.js';
+import { zoneTextureKey } from './seasonArt.js';
 
 // A "part" is one base TileSprite plus (optionally) its lights TileSprite.
 export class ZoneLayer {
   // opts: { prefix, x, y, width, height, depth, scrollFactorY, hasLights,
-  //         parallax, edgeWidth }
+  //         parallax, edgeWidth, edgeFactor }
+  // edgeFactor: how fast the zone edge crosses the screen (default: parallax).
   // x/width describe the full layer (the zoom-safe 2560 px band at x -640).
   constructor(scene, opts) {
     this.prefix = opts.prefix;
@@ -24,7 +26,7 @@ export class ZoneLayer {
     this.baseX = opts.x;
     this.fullWidth = opts.width;
     this.parallax = opts.parallax;
-    this.edgeFactor = Math.max(opts.parallax, CONFIG.ZONE_EDGE_MIN_FACTOR);
+    this.edgeFactor = Math.max(opts.edgeFactor || opts.parallax, CONFIG.ZONE_EDGE_MIN_FACTOR);
     this.slices = CONFIG.ZONE_EDGE_SLICES;
     this.sliceWidth = Math.ceil(opts.edgeWidth / this.slices);
 
@@ -40,6 +42,7 @@ export class ZoneLayer {
     }
     this.parts = [this.leftSolid, this.rightSolid, ...this.leftSlices, ...this.rightSlices];
     this.lights = 0;
+    this.look = null; // season.look: which winter textures to use
   }
 
   makePart(scene, opts, width) {
@@ -50,7 +53,7 @@ export class ZoneLayer {
         .setDepth(depth)
         .setScrollFactor(0, opts.scrollFactorY === undefined ? 1 : opts.scrollFactorY);
     const first = CONFIG.ZONE_ORDER[0];
-    const part = { key: first, base: tile(`${opts.prefix}-${first}`, opts.depth), lights: null };
+    const part = { texture: `${opts.prefix}-${first}`, base: tile(`${opts.prefix}-${first}`, opts.depth), lights: null };
     if (this.hasLights) {
       part.lights = tile(`${opts.prefix}-${first}-lights`, opts.depth + 0.01);
       part.lights.setBlendMode(Phaser.BlendModes.ADD);
@@ -59,12 +62,14 @@ export class ZoneLayer {
   }
 
   // Show `part` with zone `key` at screen x `x` with `alpha` (scroll = the
-  // layer's tilePositionX at baseX). Textures change only when the key does.
+  // layer's tilePositionX at baseX). Textures change only when the zone or the
+  // winter look does.
   place(part, key, x, alpha, scroll) {
-    if (part.key !== key) {
-      part.key = key;
-      part.base.setTexture(`${this.prefix}-${key}`);
-      if (part.lights) part.lights.setTexture(`${this.prefix}-${key}-lights`);
+    const texture = zoneTextureKey(this.prefix, key, this.look);
+    if (part.texture !== texture) {
+      part.texture = texture;
+      part.base.setTexture(texture);
+      if (part.lights) part.lights.setTexture(`${texture}-lights`);
     }
     const tilePos = scroll + (x - this.baseX);
     part.base.setVisible(true).setX(x).setAlpha(alpha);

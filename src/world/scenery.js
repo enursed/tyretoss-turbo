@@ -126,9 +126,10 @@ function blendIntoZone(d, start, end, cfg) {
 // x/y of sun and moon are screen fractions (x: 0..1 of width, y: 0 = horizon,
 // 1 = highest point). night is 0..1 (stars, lit windows).
 export function dayAt(distanceM, altitudeM, cfg) {
-  // d = distance inside the day cycle, always non-negative.
+  // d = distance inside the day cycle, always non-negative. DAY_OFFSET_M lets
+  // a throw start later in the day (winter season: at dusk).
   const cycle = cfg.DAY_CYCLE_M;
-  let d = distanceM % cycle;
+  let d = (distanceM + (cfg.DAY_OFFSET_M || 0)) % cycle;
   if (d < 0) d += cycle;
 
   // Keyframes around d: blend colours with lerpColor, night linearly, using

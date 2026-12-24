@@ -16,6 +16,9 @@ import { physicsBase } from '../sim/physicsCompat.js';
 import { ZoneLayer } from '../world/zoneLayer.js';
 import { RoadsideLayer } from '../world/roadsideLayer.js';
 import { SkyLayer } from '../world/skyLayer.js';
+import { SeasonSky } from '../world/seasonSky.js';
+import { currentSeason } from '../world/season.js';
+import { ensureSeasonTextures } from '../world/seasonArt.js';
 import { zoneAt, dayAt, lerpColor } from '../world/scenery.js';
 import { newTour, validTour, tourOrder, advanceTour } from '../world/tour.js';
 import { RolliFace, Launcher } from '../world/rolli.js';
@@ -133,10 +136,11 @@ export default class GameScene extends Phaser.Scene {
     const savedTour = storage.loadTour();
     this.tour = validTour(savedTour, CONFIG) ? savedTour : newTour(CONFIG);
     storage.saveTour(this.tour);
-    this.zoneCfg = { ...CONFIG, ZONE_ORDER: tourOrder(this.tour, CONFIG) };
     this.tourMaxZone = 0; // furthest zone index the camera reached this throw
 
+    this.season = null;
     this.buildBackground();
+    this.applySeason();
     this.buildWorldObjects();
     this.buildTyreSprite();
     this.aimGfx = this.add.graphics().setDepth(5);
@@ -175,6 +179,7 @@ export default class GameScene extends Phaser.Scene {
       this.state = null; // nothing to update until the next create() is done
       this.travelOn(); // leaving mid-throw still counts the zones seen
       this.sky.destroy();
+      this.seasonSky.destroy();
       this.roadside.destroy();
       this.rolliFace.destroy();
       this.launcher.destroy();
@@ -223,6 +228,8 @@ export default class GameScene extends Phaser.Scene {
     // Living sky: three parallax cloud layers, aurora, birds, balloons,
     // plane + banner, zeppelin and shooting stars (src/world/skyLayer.js).
     this.sky = new SkyLayer(this);
+    // Santa and the New Year fireworks (src/world/seasonSky.js).
+    this.seasonSky = new SeasonSky(this);
 
     // Bleed fix: every parallax texture has 4 extra transparent rows at the
     // bottom (BootScene.makeParallaxTexture). The TileSprites are 4 px taller,
@@ -252,6 +259,9 @@ export default class GameScene extends Phaser.Scene {
     this.midZone = new ZoneLayer(this, {
       prefix: 'mid',
       parallax: CONFIG.PARALLAX_MID,
+      // changes together with the near layer: its things (polar bears, bus stop)
+      // must not stand in front of the next country
+      edgeFactor: CONFIG.PARALLAX_NEAR,
       edgeWidth: CONFIG.ZONE_EDGE_WIDTH_PX.mid,
       x: -640,
       y: ROAD_TOP_Y - 300 - CONFIG.MID_LAYER_LIFT_PX,
@@ -552,18 +562,38 @@ export default class GameScene extends Phaser.Scene {
     this.tyreSprite.setTexture(tyreTextureKey(this.progress.prestige)).setVisible(true).setRotation(-0.25);
   }
 
+  // CONFIG with everything that is different for this throw's scenery: the tour
+  // order and, in the winter season, the later start of the day.
+  sceneryCfg() {
+    return { ...CONFIG, ZONE_ORDER: tourOrder(this.tour, CONFIG), DAY_OFFSET_M: this.season.dayOffsetM };
+  }
+
+  // Look up the winter season (visual only). Called for every new throw, so a
+  // tab that stays open over midnight changes with the next one.
+  applySeason() {
+    const season = currentSeason();
+    if (season === this.season) return;
+    this.season = season;
+    ensureSeasonTextures(this, season);
+    this.zoneCfg = this.sceneryCfg();
+    this.sky.banner = season.banner;
+    this.seasonSky.setSeason(season);
+    for (const layer of [this.farZone, this.midZone, this.nearZone, this.vergeZone]) layer.look = season.look;
+  }
+
   // Strike the zones this throw reached off the tour and use the new order
   // from the next frame on (the camera is back at the home zone by then).
   travelOn() {
     if (this.replay || this.tourMaxZone <= 0) return; // watching: stay put
     this.tour = advanceTour(this.tour, this.tourMaxZone, CONFIG);
     storage.saveTour(this.tour);
-    this.zoneCfg = { ...CONFIG, ZONE_ORDER: tourOrder(this.tour, CONFIG) };
+    this.zoneCfg = this.sceneryCfg();
     this.tourMaxZone = 0;
   }
 
   resetThrow() {
     this.travelOn();
+    this.applySeason();
     this.lastMoodEvent = null;
     clearSlick(this);
     // A finished or aborted throw becomes a fresh one; the session best stays.
@@ -578,6 +608,7 @@ export default class GameScene extends Phaser.Scene {
     }
     this.track = new TrackGenerator(this.cfg, this.seed);
     this.sky.reset(); // fresh sky life for the new throw
+    this.seasonSky.reset();
     this.tyre = null;
     this.throwParams = null;
     this.launchOffset = null; // no slingshot snap left over
@@ -1258,7 +1289,7 @@ export default class GameScene extends Phaser.Scene {
     const sx = this.camera.scrollX;
     const d = (sx + 640) / PXM;
     const altitude = Math.max(0, (DRIVE_Y - (this.camera.scrollY + 360)) / PXM);
-    const day = dayAt(d, altitude, CONFIG);
+    const day = dayAt(d, altitude, this.zoneCfg);
 
     this.updateSlingshot(time);
     if (this.state === 'aiming' && this.dragStart) {
@@ -1333,7 +1364,7 @@ export default class GameScene extends Phaser.Scene {
     for (const layer of [this.farZone, this.midZone, this.nearZone, this.vergeZone]) {
       layer.update(d, sx, this.camera.zoom, day.tint, day.night, this.zoneCfg);
     }
-    this.roadside.update(this.camera, day.tint, this.zoneCfg);
+    this.roadside.update(this.camera, day, this.zoneCfg, this.season);
 
     // Sky: redraw only when one of the colours changed.
     if (day.top !== this.lastSkyTop || day.bottom !== this.lastSkyBottom) {
@@ -1375,6 +1406,7 @@ export default class GameScene extends Phaser.Scene {
     // Living sky: clouds (parallax + drift + day tint), aurora over the
     // arctic zone at night and the deterministic sky life around the view.
     this.sky.update(time, delta, this.camera, this.tyre, day, d, this.zoneCfg);
+    this.seasonSky.update(delta, this.camera, d, altitude, day.night, this.zoneCfg, this.state === 'flying');
 
     // Road and dirt below get a muted version of the day tint so the road
     // never gets too dark to read. Tyre, objects, markers, record line and

@@ -1,7 +1,8 @@
 // TyreToss Turbo - Phaser.Game config (1280x720, Scale.FIT, CENTER_BOTH).
 // URL parameters: ?seed=123 overrides the config seed (always), ?debug enables
 // the debug overlay (GameScene/debug.js) and window.tyretoss (main.js, once -
-// it stays available on every screen).
+// it stays available on every screen), ?season=xmas|eve|trees|newyear|off shows
+// the winter decoration on any day (visual only).
 
 import { CONFIG } from './config.js';
 import BootScene from './scenes/BootScene.js';
@@ -12,6 +13,7 @@ import ResultScene from './scenes/ResultScene.js';
 import ShopScene from './scenes/ShopScene.js';
 import LeaderboardScene from './scenes/LeaderboardScene.js';
 import { createDebugGlobals } from './debug.js';
+import { forceSeason } from './world/season.js';
 
 const params = new URLSearchParams(window.location.search);
 
@@ -22,6 +24,8 @@ const seedNumber = seedText !== null ? Number(seedText) : NaN;
 const SEED = seedText !== null && seedText.trim() !== '' && Number.isFinite(seedNumber)
   ? seedNumber
   : CONFIG.SEED;
+
+forceSeason(params.get('season'));
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,

@@ -1,4 +1,4 @@
-import { OUTLINE, hillFill, windows, lampPost, roundTree } from './helpers.js';
+import { OUTLINE, hillFill, windows, lampPost, parcel, roundTree } from './helpers.js';
 
 // Felgenhausen (start of the trip): soft hills, a German small town with
 // half-timbered houses, a church with spire and clock, a stepped-gable town
@@ -117,7 +117,7 @@ export const city = {
     }
   },
 
-  near(g, w, h, lights) {
+  near(g, w, h, lights, winter = null) {
     const baseY = h - 8;
     if (lights) {
       lampPost(g, 240, baseY, 92, true); // only the lamp head glows
@@ -155,6 +155,12 @@ export const city = {
     g.fillRect(519, baseY - 44, 5, 24);
     g.lineStyle(2, OUTLINE, 1);
     g.strokeRect(450, baseY - 26, 76, 7);
+    if (winter === 'gifts') {
+      // forgotten at the bus stop
+      parcel(g, 408, baseY, 20, 0);
+      parcel(g, 430, baseY, 15, 1, true);
+      parcel(g, 488, baseY - 26, 16, 3); // on the bench
+    }
     // hedge
     g.fillStyle(0x3f8f3d, 1);
     g.fillRoundedRect(560, baseY - 38, 140, 38, 12);

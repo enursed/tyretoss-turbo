@@ -1,6 +1,6 @@
 // Sky textures (all drawn with Phaser Graphics, no image files): the three
-// cloud layers, birds, hot-air balloons, plane + banner, zeppelin, shooting
-// star and the aurora curtains. Called once from BootScene.buildTextures()
+// cloud layers, birds, hot-air balloons, plane + banner, zeppelin and shooting
+// star (northern lights: aurora.js). Called once from BootScene.buildTextures()
 // with BootScene's makeTexture / makeParallaxTexture helpers, so this module
 // never imports Phaser or the scene.
 
@@ -218,27 +218,5 @@ export function buildSkyTextures(scene, makeTexture, makeParallaxTexture) {
     }
     g.fillStyle(0xffffff, 1);
     g.fillCircle(152, 4, 3.5);
-  });
-
-  // Aurora: curtains of thin vertical strokes, bright at a wavy lower edge
-  // (integer-period sines -> seamless), fading to transparent upwards.
-  makeParallaxTexture(scene, 'aurora', 1024, 320, (g, w) => {
-    const rnd = mulberry32(77);
-    const baseY = (x) =>
-      230 + 30 * Math.sin((2 * Math.PI * 2 * x) / w) + 14 * Math.sin((2 * Math.PI * 5 * x) / w + 1.3);
-    const COLORS = [0x5cffb0, 0x5cffb0, 0x5cffb0, 0x40e0d0, 0x40e0d0, 0x9a7aff];
-    for (let x = 0; x < w; x += 4) {
-      const yBottom = baseY(x + 2);
-      const len = 150 + rnd() * 60;
-      const colour = COLORS[Math.floor(rnd() * COLORS.length)];
-      const nSeg = 6 + Math.floor(rnd() * 3); // 6-8 stacked segments
-      const segH = len / nSeg;
-      const thick = rnd() < 0.5 ? 2 : 3;
-      for (let k = 0; k < nSeg; k++) {
-        const a = (0.55 + rnd() * 0.25) * (1 - k / nSeg); // brightest at the bottom
-        g.fillStyle(colour, a);
-        g.fillRect(x, yBottom - (k + 1) * segH, thick, segH + 0.5);
-      }
-    }
   });
 }

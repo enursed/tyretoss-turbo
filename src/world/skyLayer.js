@@ -8,7 +8,9 @@
 
 import { CONFIG } from '../config.js';
 import { skyLifeBetween, auroraStrength } from './skyLife.js';
+import { Aurora } from './aurora.js';
 import { hashRandom } from './scenery.js';
+import { t } from '../i18n.js';
 
 const PXM = CONFIG.PX_PER_METER; // pixels per metre
 const DRIVE_Y = CONFIG.ROAD_TOP_Y + CONFIG.DRIVE_LINE_OFFSET_PX; // drive line (world y)
@@ -35,6 +37,7 @@ const range = (lo, hi) => lo + rnd() * (hi - lo);
 export class SkyLayer {
   constructor(scene) {
     this.scene = scene;
+    this.banner = null; // text key behind the plane in a season, null = the game's name
 
     // Cloud layers: zoom-safe 2560 px wide, origin top-left, screen-fixed
     // horizontally (scrollFactorX 0, tilePositionX does the parallax) and
@@ -51,18 +54,8 @@ export class SkyLayer {
       return { layer, tile };
     });
 
-    // Aurora: screen-fixed band over the upper sky, ADD blend, invisible
-    // until auroraStrength() says so (depth -9.7: behind the far clouds,
-    // in front of the stars).
-    const auroraTex = scene.textures.get('aurora');
-    this.aurora = scene.add
-      .tileSprite(-640, -20, 2560, auroraTex.height, 'aurora') // bright lower edge just above the skyline
-      .setOrigin(0, 0)
-      .setScrollFactor(0, 0)
-      .setDepth(-9.7)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0)
-      .setVisible(false);
+    // Northern lights (depth -9.7: behind the far clouds, in front of the stars).
+    this.aurora = new Aurora(scene, -9.7);
 
     // Sky life: one record per slot, keyed by the slot index. A record is
     // { entry, objs, state } with state 'live' | 'scattered' | 'gone';
@@ -86,21 +79,15 @@ export class SkyLayer {
       tile.setAlpha(layer.alpha * (1 - 0.4 * day.night));
     }
 
-    // b) Aurora: pulses slowly, drifts, only visible when there is strength.
-    const s = auroraStrength(zoneCentreM, day.night, zoneCfg);
-    const a = s * (0.75 + 0.25 * Math.sin(time / 900));
-    this.aurora.setVisible(a > 0);
-    if (a > 0) {
-      this.aurora.setAlpha(a);
-      this.aurora.tilePositionX += delta * 0.01;
-    }
+    // b) Northern lights: only over the arctic zone at night.
+    this.aurora.update(time, auroraStrength(zoneCentreM, day.night, zoneCfg));
 
     // c) Sky life: the visible world range (view +- 300 px, plus a 40 m
     // margin) is turned into a metre range and queried deterministically.
     const wv = camera.worldView;
     const left = wv.x;
     const right = wv.x + wv.width;
-    const entries = skyLifeBetween((left - 300) / PXM - MARGIN_M, (right + 300) / PXM + MARGIN_M, CONFIG);
+    const entries = skyLifeBetween((left - 300) / PXM - MARGIN_M, (right + 300) / PXM + MARGIN_M, zoneCfg);
 
     // The cap counts slots, not sprites (a flock is one sky-life object).
     let live = 0;
@@ -207,13 +194,14 @@ export class SkyLayer {
     rope.lineBetween(60, 0, 68, 0); // from the tail to the banner
     const banner = scene.add.image(198, 0, 'banner');
     const text = scene.add
-      .text(198, 0, 'TyreToss Turbo', {
+      .text(198, 0, this.banner ? t(this.banner) : 'TyreToss Turbo', {
         fontFamily: '"Arial Black", Arial, sans-serif',
         fontSize: '20px',
         fontStyle: 'bold',
         color: '#d93a2b',
       })
       .setOrigin(0.5);
+    if (text.width > 236) text.setScale(236 / text.width); // stays inside the banner
     container.add([rope, banner, text]);
     return { container, night: false };
   }

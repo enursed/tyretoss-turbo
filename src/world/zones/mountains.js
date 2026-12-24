@@ -1,8 +1,9 @@
-import { OUTLINE, pine } from './helpers.js';
+import { OUTLINE, decoratedPine, parcel, pine } from './helpers.js';
 
 // Mountains: jagged peaks with snow caps far away, pine forest + chalet +
 // cable car in the mid layer, pines / boulders / guard rail / snow roadside,
-// alpine verge.
+// alpine verge. winter (null | 'trees' | 'gifts'): decorated pines, presents at
+// the chalet.
 export const mountains = {
   far(g, w, h) {
     // jagged ridge: triangles of integer count over the tile width, so the
@@ -30,15 +31,16 @@ export const mountains = {
     g.fillRect(0, h - 18, w, 18); // base band
   },
 
-  mid(g, w, h, lights) {
+  mid(g, w, h, lights, winter = null) {
+    const tree = winter ? decoratedPine : pine;
     const winCol = lights ? 0xffd86b : 0x8a7a50;
     if (!lights) {
       // pine forest in two shades: back row darker, front row lighter
       for (const [px, s] of [[60, 90], [130, 70], [210, 100], [300, 80]]) {
-        pine(g, px, h, s, 0x2a5a3a);
+        tree(g, px, h, s, 0x2a5a3a);
       }
       for (const [px, s] of [[100, 76], [170, 96], [260, 84]]) {
-        pine(g, px, h, s, 0x3a7a4a);
+        tree(g, px, h, s, 0x3a7a4a);
       }
       // wooden chalet: walls, big roof, balcony rail, door + windows
       g.fillStyle(0x8a6b45, 1);
@@ -69,9 +71,18 @@ export const mountains = {
       g.fillStyle(0x9ab8c8, 1);
       g.fillRect(689, h - 153, 22, 10); // gondola window
       // right-side pines
-      pine(g, 790, h, 88, 0x2a5a3a);
-      pine(g, 850, h, 68, 0x3a7a4a);
-      pine(g, 930, h, 82, 0x2a5a3a);
+      tree(g, 790, h, 88, 0x2a5a3a);
+      tree(g, 850, h, 68, 0x3a7a4a);
+      tree(g, 930, h, 82, 0x2a5a3a);
+      if (winter === 'gifts') {
+        // beside the chalet; the verge hides the lowest 24 px of this layer
+        parcel(g, 516, h - 23, 20, 0);
+        parcel(g, 536, h - 23, 15, 1, true);
+        parcel(g, 364, h - 23, 17, 3);
+      }
+    } else if (winter) {
+      // only trees nobody stands in front of
+      for (const [px, s] of [[100, 76], [170, 96], [260, 84], [790, 88], [850, 68], [930, 82]]) decoratedPine(g, px, h, s, 0, true);
     }
     // chalet windows glow at night
     g.fillStyle(winCol, 1);
@@ -80,12 +91,17 @@ export const mountains = {
     g.fillRect(464 - grow, h - 78 - grow, 22 + grow * 2, 18 + grow * 2);
   },
 
-  near(g, w, h, lights) {
-    if (lights) return; // no glow at the mountain roadside
+  near(g, w, h, lights, winter = null) {
+    if (lights) {
+      // only the decorated trees glow at the mountain roadside
+      if (winter) for (const [px, s] of [[70, 96], [150, 66], [560, 84]]) decoratedPine(g, px, h, s, 0, true);
+      return;
+    }
+    const tree = winter ? decoratedPine : pine;
     // pines of two sizes
-    pine(g, 70, h, 96, 0x2a5a3a);
-    pine(g, 150, h, 66, 0x3a7a4a);
-    pine(g, 560, h, 84, 0x2a5a3a);
+    tree(g, 70, h, 96, 0x2a5a3a);
+    tree(g, 150, h, 66, 0x3a7a4a);
+    tree(g, 560, h, 84, 0x2a5a3a);
     // boulders
     g.fillStyle(0x8a8a92, 1);
     g.fillEllipse(260, h - 16, 70, 32);

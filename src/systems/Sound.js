@@ -726,6 +726,24 @@ class SoundSystem {
 
   playEvent(name) {
     switch (name) {
+      case 'bells':
+        // Santa's sleigh: a few soft, high bells
+        this._play((ctx, out) => {
+          for (let i = 0; i < 8; i += 1) {
+            const delay = i * 0.17;
+            tone(ctx, out, { type: 'sine', freq: i % 2 === 0 ? 2093 : 2637, dur: 0.22, vol: 0.035, delay });
+            tone(ctx, out, { type: 'sine', freq: i % 2 === 0 ? 4186 : 5274, dur: 0.12, vol: 0.012, delay });
+          }
+        });
+        break;
+      case 'firework':
+        // far away: a dull thump and a short crackle
+        this._play((ctx, out, buf) => {
+          tone(ctx, out, { type: 'sine', freq: 95, endFreq: 45, dur: 0.28, vol: 0.07 });
+          noiseBurst(ctx, out, buf, { dur: 0.3, vol: 0.045, filterFreq: 420, filterType: 'lowpass' });
+          noiseBurst(ctx, out, buf, { dur: 0.35, vol: 0.012, filterFreq: 3400, q: 1.2, delay: 0.15 });
+        });
+        break;
       case 'dodge':
         // a soft whoosh past the ear
         this._play((ctx, out, buf) => {

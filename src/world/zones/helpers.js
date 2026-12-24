@@ -680,3 +680,69 @@ export function eucalyptus(g, x, baseY, size) {
   g.fillEllipse(x - size * 0.24, cy + size * 0.1, size * 0.1, size * 0.16);
   g.fillEllipse(x + size * 0.24, cy + size * 0.08, size * 0.09, size * 0.15);
 }
+
+// ------------------------------------------------------------------ winter
+
+export const BAUBLES = [0xe8402f, 0xffd23f, 0x4aa8ff, 0xff7ac0];
+
+// Five-pointed star, centre (x, y), outer radius r.
+export function star(g, x, y, r, color) {
+  const points = [];
+  for (let i = 0; i < 10; i += 1) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const q = i % 2 === 0 ? r : r * 0.45;
+    points.push({ x: x + Math.cos(a) * q, y: y + Math.sin(a) * q });
+  }
+  g.fillStyle(color, 1);
+  g.fillPoints(points, true);
+}
+
+// One light: a bauble by day, with lights = true a glow for the lights layer.
+export function bauble(g, x, y, r, color, lights) {
+  if (lights) {
+    g.fillStyle(color, 0.35);
+    g.fillCircle(x, y, r * 2.2);
+  }
+  g.fillStyle(color, 1);
+  g.fillCircle(x, y, r);
+}
+
+// The mountain pine with garlands, baubles and a star (same shape as pine()).
+// lights = true draws only what glows at night.
+export function decoratedPine(g, x, baseY, size, color, lights = false) {
+  if (!lights) pine(g, x, baseY, size, color);
+  const r = Math.max(1.6, size * 0.032);
+  for (let i = 0; i < 3; i += 1) {
+    const tw = size * (0.62 - i * 0.16) * 0.78;
+    const ty = baseY - size * (0.16 + i * 0.26) - size * 0.07;
+    if (!lights) {
+      g.lineStyle(Math.max(1.5, size * 0.022), 0xf2d060, 1);
+      const sag = (t) => ty + size * 0.045 * (1 - t * t);
+      for (let k = -4; k < 4; k += 1) g.lineBetween(x + (tw * k) / 4, sag(k / 4), x + (tw * (k + 1)) / 4, sag((k + 1) / 4));
+    }
+    [-0.72, -0.24, 0.24, 0.72].forEach((t, k) => {
+      bauble(g, x + tw * t, ty + size * 0.05 * (1 - t * t) + r, r, BAUBLES[(i + k) % BAUBLES.length], lights);
+    });
+  }
+  const top = baseY - size * 1.08;
+  if (lights) bauble(g, x, top, size * 0.05, 0xffe27a, true);
+  star(g, x, top, size * 0.1, 0xffe27a);
+}
+
+const PARCELS = [[0xd9402f, 0xffd23f], [0x2f7fd0, 0xf4f4f4], [0x3f9a4a, 0xe8402f], [0xf0b429, 0x8a3fc0]];
+
+// A wrapped present standing on baseY: paper, ribbon cross, bow.
+export function parcel(g, x, baseY, size, look, tall = false) {
+  const [paper, ribbon] = PARCELS[look % PARCELS.length];
+  const w = size;
+  const h = size * (tall ? 1.15 : 0.72);
+  g.fillStyle(paper, 1);
+  g.fillRect(x - w / 2, baseY - h, w, h);
+  g.fillStyle(ribbon, 1);
+  g.fillRect(x - w * 0.09, baseY - h, w * 0.18, h);
+  g.fillRect(x - w / 2, baseY - h * 0.6, w, w * 0.15);
+  g.fillEllipse(x - w * 0.17, baseY - h - w * 0.08, w * 0.32, w * 0.2);
+  g.fillEllipse(x + w * 0.17, baseY - h - w * 0.08, w * 0.32, w * 0.2);
+  g.lineStyle(Math.max(1.5, size * 0.07), OUTLINE, 1);
+  g.strokeRect(x - w / 2, baseY - h, w, h);
+}

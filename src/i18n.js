@@ -191,6 +191,8 @@ const de = {
   'marker.record': 'Rekord',
 
   // scenery zones (banner names)
+  'banner.christmas': 'Frohe Weihnachten!',
+  'banner.newYear': 'Frohes neues Jahr!',
   'zone.welcome': 'Willkommen in',
   'zone.city': 'Felgenhausen',
   'zone.tulips': 'Tulpenland',
@@ -389,6 +391,8 @@ const en = {
   'marker.record': 'Record',
 
   // scenery zones (banner names)
+  'banner.christmas': 'Merry Christmas!',
+  'banner.newYear': 'Happy New Year!',
   'zone.welcome': 'Welcome to',
   'zone.city': 'Rimsby',
   'zone.tulips': 'Tulip Land',

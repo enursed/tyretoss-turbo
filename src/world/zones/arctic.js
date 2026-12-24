@@ -1,9 +1,10 @@
-import { OUTLINE, hillFill, iceberg, igloo, polarBear } from './helpers.js';
+import { OUTLINE, hillFill, iceberg, igloo, parcel, polarBear } from './helpers.js';
 
 // Polar Bear Bay (Arctic): white glaciers far away, a dark blue sea with
 // ice floes, two icebergs, an igloo village, a research station on stilts,
 // polar bears and a seal; snow drifts, ice blocks, a dog sled, a signpost
-// and a sitting polar bear roadside; snow verge.
+// and a sitting polar bear roadside; snow verge. winter 'gifts': presents in
+// front of the igloos.
 export const arctic = {
   far(g, w, h) {
     // two ice tones, full-width sine hills -> seamless
@@ -11,7 +12,7 @@ export const arctic = {
     hillFill(g, w, h, 0.72, 0.1, () => 0xdfeaf2);
   },
 
-  mid(g, w, h, lights) {
+  mid(g, w, h, lights, winter = null) {
     const shoreY = h - 70; // far shore line behind the sea strip
     const seaTop = h - 70;
     const seaBottom = h - 24;
@@ -21,6 +22,11 @@ export const arctic = {
       igloo(g, 110, shoreY, 64, false);
       igloo(g, 180, shoreY, 46, false);
       igloo(g, 235, shoreY, 36, false);
+      if (winter === 'gifts') {
+        parcel(g, 148, shoreY, 15, 0);
+        parcel(g, 162, shoreY, 11, 1, true);
+        parcel(g, 262, shoreY, 13, 2);
+      }
       // research station on stilts: box + roof band + four legs
       g.fillStyle(0xc04a3a, 1);
       g.fillRect(430, shoreY - 74, 130, 52);
