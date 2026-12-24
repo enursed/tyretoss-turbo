@@ -14,6 +14,7 @@ import { objectLabel } from '../world/objectLabel.js';
 import { TrackGenerator } from '../world/TrackGenerator.js';
 import { physicsBase } from '../sim/physicsCompat.js';
 import { ZoneLayer } from '../world/zoneLayer.js';
+import { TileStrip, visibleRange } from '../world/tileStrip.js';
 import { RoadsideLayer } from '../world/roadsideLayer.js';
 import { SkyLayer } from '../world/skyLayer.js';
 import { SeasonSky } from '../world/seasonSky.js';
@@ -110,6 +111,8 @@ export default class GameScene extends Phaser.Scene {
     this.tyre = null;
     this.track = new TrackGenerator(this.cfg, this.seed);
     this.accumulator = 0;
+    this.before = null; // tyre position before the last physics step
+    this.view = null; // tyre position to draw in this frame (drawnTyre)
     this.throwParams = null;
     this.dragStart = null;
     // Slingshot (visual only, src/world/slingshot.js): Rolli's drawn offset
@@ -211,13 +214,13 @@ export default class GameScene extends Phaser.Scene {
     this.lastSkyTop = 0x7ec8f0;
     this.lastSkyBottom = 0xcfeeff;
 
-    // Stars: screen-fixed tile over the sky, faded in with dayAt().night.
-    this.stars = this.add
-      .tileSprite(-640, -360, 2560, 1440, 'starsTile')
-      .setOrigin(0, 0)
-      .setDepth(-9.8)
-      .setScrollFactor(0, 0)
-      .setAlpha(0);
+    // Stars: screen-fixed tiles over the sky, faded in with dayAt().night.
+    this.stars = [];
+    for (let x = -640; x < 1920; x += 512) {
+      for (let y = -360; y < 1080; y += 512) {
+        this.stars.push(this.add.image(x, y, 'starsTile').setOrigin(0, 0).setDepth(-9.8).setScrollFactor(0, 0).setVisible(false));
+      }
+    }
 
     // Sun and moon ride their arcs (dayAt); their vertical scroll factor is
     // set per frame (low = with the horizon, high = screen-fixed); the sun texture is
@@ -232,9 +235,8 @@ export default class GameScene extends Phaser.Scene {
     this.seasonSky = new SeasonSky(this);
 
     // Bleed fix: every parallax texture has 4 extra transparent rows at the
-    // bottom (BootScene.makeParallaxTexture). The TileSprites are 4 px taller,
-    // so bilinear filtering at zoom < 1 blends the transparent band into the
-    // top edge instead of the content row. Their y stays unchanged: the
+    // bottom (makeParallaxTexture), so bilinear filtering at zoom < 1 never
+    // blends content into the opposite edge. The y stays unchanged: the
     // content still occupies the same pixels, and the extra transparent band
     // hangs below the old bottom edge, hidden by the verge/road (or, for the
     // clouds, simply invisible against the sky).
@@ -249,12 +251,10 @@ export default class GameScene extends Phaser.Scene {
       prefix: 'far',
       parallax: CONFIG.PARALLAX_FAR,
       edgeWidth: CONFIG.ZONE_EDGE_WIDTH_PX.far,
-      x: -640,
       y: ROAD_TOP_Y - 260,
-      width: 2560,
+      tileWidth: 960,
       height: 260 + PARALLAX_BLEED,
       depth: -8,
-      scrollFactorY: 1,
     });
     this.midZone = new ZoneLayer(this, {
       prefix: 'mid',
@@ -263,24 +263,20 @@ export default class GameScene extends Phaser.Scene {
       // must not stand in front of the next country
       edgeFactor: CONFIG.PARALLAX_NEAR,
       edgeWidth: CONFIG.ZONE_EDGE_WIDTH_PX.mid,
-      x: -640,
       y: ROAD_TOP_Y - 300 - CONFIG.MID_LAYER_LIFT_PX,
-      width: 2560,
+      tileWidth: 960,
       height: 300 + PARALLAX_BLEED,
       depth: -7,
-      scrollFactorY: 1,
       hasLights: true,
     });
     this.nearZone = new ZoneLayer(this, {
       prefix: 'near',
       parallax: CONFIG.PARALLAX_NEAR,
       edgeWidth: CONFIG.ZONE_EDGE_WIDTH_PX.near,
-      x: -640,
       y: ROAD_TOP_Y - 160 - CONFIG.NEAR_LAYER_LIFT_PX,
-      width: 2560,
+      tileWidth: 960,
       height: 160 + PARALLAX_BLEED,
       depth: -6,
-      scrollFactorY: 1,
       hasLights: true,
     });
 
@@ -293,16 +289,14 @@ export default class GameScene extends Phaser.Scene {
       prefix: 'verge',
       parallax: 1,
       edgeWidth: CONFIG.ZONE_EDGE_WIDTH_PX.verge,
-      x: -640,
       y: ROAD_TOP_Y - 48,
-      width: 2560,
+      tileWidth: 120,
       height: 48,
       depth: -2,
-      scrollFactorY: 1,
     });
     // Props standing on the verge, different in every zone (roadside.js).
     this.roadside = new RoadsideLayer(this);
-    this.roadTile = this.add.tileSprite(-640, ROAD_TOP_Y, 2560, 160, 'roadTile').setOrigin(0, 0).setDepth(-1).setScrollFactor(0, 1);
+    this.road = new TileStrip(this, { y: ROAD_TOP_Y, height: 160, depth: -1, scrollFactorY: 1 });
 
     // Dirt below the road: a high, zoomed-out camera must never see a gap
     // under the road strip. Redrawn (not tinted) when the day tint changes.
@@ -553,6 +547,8 @@ export default class GameScene extends Phaser.Scene {
     this.throwTokenPromise = this.replay ? null : storage.fetchThrowToken();
     this.state = 'flying';
     this.accumulator = 0;
+    this.before = null;
+    this.view = null;
     // Anti-cheat stage 2: fresh replay bookkeeping for this throw.
     this.physicsSteps = 0;
     this.throwJumps = [];
@@ -967,9 +963,22 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
+  // Where the tyre is drawn: between the last two physics steps, as far as the
+  // time left over in the accumulator. Physics runs in fixed steps, the screen
+  // does not: without this about every twelfth frame showed no movement and
+  // the next one twice as much (visual only, the physics never reads it).
+  drawnTyre() {
+    const { tyre, before } = this;
+    if (!before || this.state !== 'flying') return { x: tyre.x, y: tyre.y, rotation: tyre.rotation };
+    const f = Math.min(1, this.accumulator / this.cfg.FIXED_DT);
+    const mix = (key) => before[key] + (tyre[key] - before[key]) * f;
+    return { x: mix('x'), y: mix('y'), rotation: mix('rotation') };
+  }
+
   updateTyreSprite() {
     const tyre = this.tyre;
     if (!tyre) return;
+    const drawn = this.view || tyre;
     // Physics y = tyre-centre height above the road, y-up; screen y grows down.
     // The drawn tyre is bigger than the physics one (and grows a bit more
     // when zoomed out): lift it so it still touches the road.
@@ -977,9 +986,9 @@ export default class GameScene extends Phaser.Scene {
     // right after the release the slingshot offset still shrinks (visual)
     const snap = this.launchSnap || { x: 0, y: 0 };
     this.tyreSprite
-      .setPosition(tyre.x * PXM + snap.x, DRIVE_Y - tyre.y * PXM - view.lift + snap.y)
+      .setPosition(drawn.x * PXM + snap.x, DRIVE_Y - drawn.y * PXM - view.lift + snap.y)
       .setScale(view.scale);
-    this.tyreSprite.rotation = tyre.rotation;
+    this.tyreSprite.rotation = drawn.rotation;
   }
 
   // Contact shadow under the tyre (visual only), every frame in every state:
@@ -1033,7 +1042,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   updateCamera(delta) {
-    const tyre = this.tyre;
+    const tyre = this.tyre && (this.view || this.tyre);
     const focusX = tyre ? tyre.x * PXM : 0;
     this.camera.scrollX = focusX - 1280 * CAM_LEFT_FRACTION;
     // Vertical: fixed unless the tyre rises above the top edge. When zoomed
@@ -1045,7 +1054,8 @@ export default class GameScene extends Phaser.Scene {
       topMargin: CAM_TOP_MARGIN,
       groundMargin: CAM_GROUND_MARGIN,
     });
-    this.camera.scrollY += (targetScrollY - this.camera.scrollY) * 0.2;
+    // 20 % per 1/60 s, the same speed at any frame rate
+    this.camera.scrollY += (targetScrollY - this.camera.scrollY) * (1 - 0.8 ** ((delta || 1000 / 60) * 0.06));
     // Phase 3: smooth zoom. Full zoom on the ground, zoomed out for high
     // jumps (zoomForHeight is a pure function, clamped to ZOOM_MIN). Called
     // without delta (create / resetThrow) it snaps instead of lerping.
@@ -1292,6 +1302,7 @@ export default class GameScene extends Phaser.Scene {
     const day = dayAt(d, altitude, this.zoneCfg);
 
     this.updateSlingshot(time);
+    this.launcher.setBandsVisible(sx < 1000); // left behind after a few metres
     if (this.state === 'aiming' && this.dragStart) {
       this.drawAim(this.input.activePointer);
     }
@@ -1301,11 +1312,13 @@ export default class GameScene extends Phaser.Scene {
       this.accumulator += Math.min(delta, 100) / 1000;
       let steps = 0;
       while (this.accumulator >= this.cfg.FIXED_DT && steps < 5 && this.state === 'flying') {
+        this.before = { x: this.tyre.x, y: this.tyre.y, rotation: this.tyre.rotation };
         this.physicsStep();
         this.accumulator -= this.cfg.FIXED_DT;
         steps += 1;
       }
       if (this.accumulator > this.cfg.FIXED_DT * 5) this.accumulator = 0;
+      this.view = this.drawnTyre();
       if (this.state === 'flying') {
         // Wind/rolling layers follow phase and speed; milestone chime every
         // SOUND_MILESTONE_M metres. At most one chime per frame - skipped
@@ -1357,12 +1370,10 @@ export default class GameScene extends Phaser.Scene {
     this.updateLauncherShadow(day);
     this.updateTrackShadows(day);
 
-    // Road scrolls 1:1 with the camera. The zone layers scroll at their
-    // parallax factor and wipe to the next zone one after the other
+    // The zone layers scroll at their parallax factor and wipe to the next zone one after the other
     // (ZoneLayer / zoneEdgeOnScreen), tinted by the day, lit at night.
-    this.roadTile.tilePositionX = sx;
     for (const layer of [this.farZone, this.midZone, this.nearZone, this.vergeZone]) {
-      layer.update(d, sx, this.camera.zoom, day.tint, day.night, this.zoneCfg);
+      layer.update(d, this.camera, day.tint, day.night, this.zoneCfg);
     }
     this.roadside.update(this.camera, day, this.zoneCfg, this.season);
 
@@ -1382,7 +1393,7 @@ export default class GameScene extends Phaser.Scene {
     // up to ~0.3) goes almost fully with the hills. On the ground (scrollY 0)
     // every factor gives the same position. Zoom scales around the centre like every other
     // screen-fixed layer.
-    this.stars.setAlpha(day.night);
+    for (const tile of this.stars) tile.setVisible(day.night > 0).setAlpha(day.night);
     if (day.sun.alpha > 0) {
       this.sun
         .setVisible(true)
@@ -1411,7 +1422,10 @@ export default class GameScene extends Phaser.Scene {
     // Road and dirt below get a muted version of the day tint so the road
     // never gets too dark to read. Tyre, objects, markers, record line and
     // labels stay untinted (readability).
-    this.roadTile.setTint(lerpColor(0xffffff, day.tint, 0.7));
+    // The road scrolls 1:1 with the camera.
+    this.road.begin(this.camera);
+    this.road.add('roadTile', 240, ...visibleRange(this.camera.zoom), sx + 640, 1, lerpColor(0xffffff, day.tint, 0.7));
+    this.road.end();
     const dirt = lerpColor(0x4a3b28, day.tint, 0.7);
     if (dirt !== this.lastDirt) {
       this.lastDirt = dirt;

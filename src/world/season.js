@@ -45,7 +45,7 @@ export function seasonNameAt(date) {
 // index.html?season=xmas|eve|trees|newyear|off shows a season on any day.
 let forced = null;
 export function forceSeason(name) {
-  forced = Object.hasOwn(SEASONS, name) ? name : null;
+  forced = Object.keys(SEASONS).includes(name) ? name : null;
 }
 
 export function currentSeason(date = new Date()) {

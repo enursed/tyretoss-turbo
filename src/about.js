@@ -28,6 +28,20 @@ export const ABOUT_STORY = {
 // Player-friendly release notes, NEWEST FIRST. One entry per version.
 export const RELEASE_NOTES = [
   {
+    version: '1.19.1',
+    date: '2026-12-24',
+    de: [
+      'Auf Handys und Tablets rolle und fliege ich jetzt viel flüssiger.',
+      'Deinen Spielstand holst du mit dem neuen Knopf „Einfügen“ ganz ohne Tippen zurück.',
+      'Auf dem quer gehaltenen Handy verdeckt die Tastatur die Namenseingabe nicht mehr.',
+    ],
+    en: [
+      'On phones and tablets I now roll and fly much more smoothly.',
+      'The new "Paste" button brings back your saved game without any typing.',
+      'On a phone held sideways, the keyboard no longer covers the name field.',
+    ],
+  },
+  {
     version: '1.19.0',
     date: '2026-12-24',
     de: [

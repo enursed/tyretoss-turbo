@@ -37,6 +37,7 @@ function getEls() {
     main: byId('main'),
     code: byId('code'),
     input: byId('input'),
+    paste: byId('paste'),
     file: byId('file'),
     confirm: byId('confirm'),
     table: byId('table'),
@@ -51,6 +52,7 @@ function getEls() {
 function wire() {
   byId('copy').addEventListener('click', copyCode);
   byId('download').addEventListener('click', downloadCode);
+  els.paste.addEventListener('click', pasteCode);
   byId('load').addEventListener('click', () => offerBackup(els.input.value));
   byId('open-file').addEventListener('click', () => els.file.click());
   els.file.addEventListener('change', readFile);
@@ -102,6 +104,7 @@ function setMessage(key = null, isError = false) {
 
 function setView(confirming) {
   els.title.textContent = t(confirming ? 'backup.confirmTitle' : 'backup.title');
+  els.overlay.classList.toggle('confirming', confirming);
   els.main.hidden = confirming;
   els.mainButtons.hidden = confirming;
   els.confirm.hidden = !confirming;
@@ -128,6 +131,8 @@ export async function showBackupOverlay({ onClose: callback }) {
   }
   e.input.placeholder = t('backup.placeholder');
   e.input.value = '';
+  // Browsers offer the clipboard only on https pages (and localhost).
+  e.paste.hidden = !navigator.clipboard?.readText;
   e.code.value = '';
   showMain();
   e.overlay.hidden = false;
@@ -171,6 +176,27 @@ function downloadCode() {
 }
 
 // ---------- load ----------
+
+// Clipboard straight to the comparison, for browsers where the text field is
+// hard to use (tablets). Browsers may ask the player first.
+async function pasteCode() {
+  const mySession = session;
+  let text = null;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    // not allowed
+  }
+  if (mySession !== session || pending) return; // closed or already comparing
+  if (text === null) {
+    setMessage('backup.pasteFailed', true);
+  } else if (!text.trim()) {
+    setMessage('backup.pasteEmpty', true);
+  } else {
+    els.input.value = text;
+    offerBackup(text);
+  }
+}
 
 async function readFile() {
   const mySession = session;

@@ -16,10 +16,13 @@ import {
   drawMusicButton,
 } from '../systems/mute.js';
 import { isDebugOn, buildDebugText } from '../debug.js';
+import { GlyphText } from '../systems/glyphText.js';
+import { centredTexture, repaintTexture } from '../world/textures.js';
 import { isTouchDevice, hintKey, BUTTON_HIT, drawRestartButton, drawMenuButton } from '../systems/touch.js';
 
 const FONT = 'Arial, sans-serif';
 const OUTLINE = '#1a1a1a';
+const BAR_MARGIN = 8; // room for the border around the energy bar
 
 export default class HudScene extends Phaser.Scene {
   constructor() {
@@ -28,16 +31,14 @@ export default class HudScene extends Phaser.Scene {
 
   create() {
     // Big distance, top centre.
-    this.distanceText = this.add
-      .text(640, 24, formatDistance(0), {
-        fontFamily: '"Arial Black", Arial, sans-serif',
-        fontSize: '64px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: OUTLINE,
-        strokeThickness: 10,
-      })
-      .setOrigin(0.5, 0);
+    this.distanceText = new GlyphText(this, 'glyphs-distance', 640, 24, 0.5, {
+      fontFamily: '"Arial Black", Arial, sans-serif',
+      fontSize: '64px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+      stroke: OUTLINE,
+      strokeThickness: 10,
+    }).setText(formatDistance(0));
 
     // Watching a recorded throw: say whose it is, under the distance.
     const replay = this.registry.get('ttReplay');
@@ -55,30 +56,25 @@ export default class HudScene extends Phaser.Scene {
     }
 
     // Speed, top left.
-    this.speedText = this.add
-      .text(32, 30, `0 ${t('hud.speedUnit')}`, {
-        fontFamily: FONT,
-        fontSize: '30px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: OUTLINE,
-        strokeThickness: 6,
-      })
-      .setOrigin(0, 0);
+    this.speedText = new GlyphText(this, 'glyphs-speed', 32, 30, 0, {
+      fontFamily: FONT,
+      fontSize: '30px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+      stroke: OUTLINE,
+      strokeThickness: 6,
+    }).setText(`0 ${t('hud.speedUnit')}`);
 
     // Height above the road, under the speed: only while Rolli is high up.
     this.heightOn = false;
-    this.heightText = this.add
-      .text(32, 72, '', {
-        fontFamily: FONT,
-        fontSize: '24px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: OUTLINE,
-        strokeThickness: 5,
-      })
-      .setOrigin(0, 0)
-      .setAlpha(0);
+    this.heightText = new GlyphText(this, 'glyphs-height', 32, 72, 0, {
+      fontFamily: FONT,
+      fontSize: '24px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+      stroke: OUTLINE,
+      strokeThickness: 5,
+    }).setAlpha(0);
 
     // Best distance, top right: the saved best (across sessions) plus the
     // session best, whichever is higher.
@@ -108,9 +104,8 @@ export default class HudScene extends Phaser.Scene {
     // The M key in GameScene toggles too; refreshMuteButton() keeps this
     // icon in sync.
     this.muteContainer = this.add.container(1221, 84).setDepth(10);
-    this.muteGfx = this.add.graphics();
-    drawMuteButton(this.muteGfx, isMuted());
-    this.muteContainer.add(this.muteGfx);
+    this.muteIcon = this.make.image({ x: 0, y: 0, key: this.muteKey(), add: false });
+    this.muteContainer.add(this.muteIcon);
     this.muteContainer
       .setInteractive(new Phaser.Geom.Rectangle(-27, -18, 54, 36), Phaser.Geom.Rectangle.Contains)
       .on('pointerdown', () => {
@@ -125,9 +120,8 @@ export default class HudScene extends Phaser.Scene {
     // Music note button left of the speaker. The N key in GameScene toggles
     // too; refreshMusicButton() keeps this icon in sync.
     this.musicContainer = this.add.container(1159, 84).setDepth(10);
-    this.musicGfx = this.add.graphics();
-    drawMusicButton(this.musicGfx, isMusicOn());
-    this.musicContainer.add(this.musicGfx);
+    this.musicIcon = this.make.image({ x: 0, y: 0, key: this.musicKey(), add: false });
+    this.musicContainer.add(this.musicIcon);
     this.musicContainer
       .setInteractive(new Phaser.Geom.Rectangle(-27, -18, 54, 36), Phaser.Geom.Rectangle.Contains)
       .on('pointerdown', () => {
@@ -187,9 +181,7 @@ export default class HudScene extends Phaser.Scene {
   // A 54x36 icon button (touch only) with a finger-sized hit area.
   iconButton(x, y, draw, onTap) {
     const container = this.add.container(x, y).setDepth(10);
-    const gfx = this.add.graphics();
-    draw(gfx);
-    container.add(gfx);
+    container.add(this.make.image({ x: 0, y: 0, key: centredTexture(this, draw.name, draw), add: false }));
     container
       .setInteractive(
         new Phaser.Geom.Rectangle(BUTTON_HIT.x, BUTTON_HIT.y, BUTTON_HIT.w, BUTTON_HIT.h),
@@ -220,7 +212,8 @@ export default class HudScene extends Phaser.Scene {
       })
       .setOrigin(0, 1);
 
-    this.barGfx = this.add.graphics();
+    this.barImage = null; // made by the first drawEnergyBar()
+    this.barLook = '';
     this.barFlash = 0; // > 0: flash red after a failed jump
   }
 
@@ -229,14 +222,24 @@ export default class HudScene extends Phaser.Scene {
     this.barFlash = 0.6; // seconds of red flashing
   }
 
+  muteKey() {
+    const muted = isMuted();
+    return centredTexture(this, `mute-${muted}`, (g) => drawMuteButton(g, muted));
+  }
+
+  musicKey() {
+    const on = isMusicOn();
+    return centredTexture(this, `music-${on}`, (g) => drawMusicButton(g, on));
+  }
+
   // Redraws the mute icon from the shared sound state (M key or button click).
   refreshMuteButton() {
-    if (this.muteGfx) drawMuteButton(this.muteGfx, isMuted());
+    if (this.muteIcon) this.muteIcon.setTexture(this.muteKey());
   }
 
   // Redraws the music icon from the shared sound state (N key or button click).
   refreshMusicButton() {
-    if (this.musicGfx) drawMusicButton(this.musicGfx, isMusicOn());
+    if (this.musicIcon) this.musicIcon.setTexture(this.musicKey());
   }
 
   update(time, delta) {
@@ -351,17 +354,8 @@ export default class HudScene extends Phaser.Scene {
   // the rest below a full jump is drawn dimmed - air that is there, but not
   // enough to jump with.
   drawEnergyBar(energy, maxEnergy, jumpCost, dtSeconds) {
-    const { x, y, w, h } = this.energyBar;
+    const { w, h } = this.energyBar;
     if (this.barFlash > 0) this.barFlash = Math.max(0, this.barFlash - dtSeconds);
-
-    const g = this.barGfx;
-    g.clear();
-
-    // Background + border.
-    g.fillStyle(0x000000, 0.45);
-    g.fillRoundedRect(x - 4, y - 4, w + 8, h + 8, 8);
-    g.fillStyle(0x2b2f36, 1);
-    g.fillRoundedRect(x, y, w, h, 6);
 
     const max = Math.max(1, maxEnergy);
     const level = Math.min(max, Math.max(0, energy));
@@ -378,24 +372,42 @@ export default class HudScene extends Phaser.Scene {
         : fraction > 0.25
           ? 0xffd23f
           : 0xd93a2b;
-    const fill = (from, to, alpha) => {
-      const fx = x + w * (from / max);
-      const fw = w * ((to - from) / max);
-      if (fw <= 1) return;
-      g.fillStyle(color, alpha);
-      g.fillRoundedRect(fx, y, fw, h, Math.min(6, fw / 2));
-    };
-    fill(usable, level, 0.3); // rest: not enough for a jump
-    fill(0, usable, 1);
+    // Painted into a texture, and only when it looks different: rounded shapes
+    // are expensive to build in every frame.
+    const px = (value) => Math.round((w * value) / max);
+    const look = [px(usable), px(level), px(cost), color].join();
+    if (look === this.barLook) return;
+    this.barLook = look;
+    const x = BAR_MARGIN;
+    const y = BAR_MARGIN;
+    repaintTexture(this, 'hud-energy', w + 2 * BAR_MARGIN, h + 2 * BAR_MARGIN, (g) => {
+      // Background.
+      g.fillStyle(0x000000, 0.45);
+      g.fillRoundedRect(x - 4, y - 4, w + 8, h + 8, 8);
+      g.fillStyle(0x2b2f36, 1);
+      g.fillRoundedRect(x, y, w, h, 6);
 
-    // One tick per jump (at every full JUMP_COST, not at the ends).
-    g.lineStyle(2, 0x1a1a1a, 0.7);
-    for (let e = cost; e < max - 0.5; e += cost) {
-      const tx = Math.round(x + w * (e / max));
-      g.lineBetween(tx, y + 3, tx, y + h - 3);
+      const fill = (from, to, alpha) => {
+        const fw = w * ((to - from) / max);
+        if (fw <= 1) return;
+        g.fillStyle(color, alpha);
+        g.fillRoundedRect(x + w * (from / max), y, fw, h, Math.min(6, fw / 2));
+      };
+      fill(usable, level, 0.3); // rest: not enough for a jump
+      fill(0, usable, 1);
+
+      // One tick per jump (at every full JUMP_COST, not at the ends).
+      g.lineStyle(2, 0x1a1a1a, 0.7);
+      for (let e = cost; e < max - 0.5; e += cost) {
+        const tx = Math.round(x + w * (e / max));
+        g.lineBetween(tx, y + 3, tx, y + h - 3);
+      }
+
+      g.lineStyle(3, 0x1a1a1a, 1);
+      g.strokeRoundedRect(x - 4, y - 4, w + 8, h + 8, 8);
+    });
+    if (!this.barImage) {
+      this.barImage = this.add.image(this.energyBar.x - BAR_MARGIN, this.energyBar.y - BAR_MARGIN, 'hud-energy').setOrigin(0, 0);
     }
-
-    g.lineStyle(3, 0x1a1a1a, 1);
-    g.strokeRoundedRect(x - 4, y - 4, w + 8, h + 8, 8);
   }
 }

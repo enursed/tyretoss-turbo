@@ -312,8 +312,9 @@ export function updateSlick(scene, tyre, time) {
   }
   const view = tyreView(scene.cameras.main.zoom, tyre.flat, scene.cfg || CONFIG);
   const r = view.radius;
-  const tx = tyre.x * PXM;
-  const ty = DRIVE_Y - tyre.y * PXM - view.lift; // centre of the drawn tyre
+  const drawn = scene.view || tyre; // between two physics steps
+  const tx = drawn.x * PXM;
+  const ty = DRIVE_Y - drawn.y * PXM - view.lift; // centre of the drawn tyre
   if (tyre.phase === 'rolling') {
     if (fx.lastX === null) fx.lastX = tyre.x;
     while (tyre.x - fx.lastX >= CONFIG.OIL_TRAIL_STEP_M) {

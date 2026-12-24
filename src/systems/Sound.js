@@ -163,7 +163,8 @@ class SoundSystem {
   unlock() {
     try {
       if (this.ctx) {
-        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        // 'interrupted': iOS after a call or the lock screen
+        if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
         return;
       }
       const AC = window.AudioContext || window.webkitAudioContext;

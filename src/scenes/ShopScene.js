@@ -8,6 +8,7 @@
 // (buyUpgrade, upgradePrice, unlockedUpgradeKeys, unlockStars) and
 // src/systems/Storage.js - this scene only draws and calls them.
 
+import { centredTexture } from '../world/textures.js';
 import { CONFIG } from '../config.js';
 import {
   defaultProgress,
@@ -579,6 +580,11 @@ export default class ShopScene extends Phaser.Scene {
   // scroll change and after renderCards() rebuilt the cards.
   applyScroll() {
     this.cardsLayer.y = -this.scrollY;
+    // cards outside the clipped area are not even drawn
+    for (const card of this.cardsLayer.list) {
+      const y = card.y - this.scrollY;
+      card.setVisible(y + 80 > VIEW_TOP && y - 80 < VIEW_BOTTOM);
+    }
     const scrollable = this.maxScroll > 0;
     this.scrollbarTrack.setVisible(scrollable);
     this.scrollbarThumb.setVisible(scrollable);
@@ -595,6 +601,11 @@ export default class ShopScene extends Phaser.Scene {
     );
   }
 
+  // An image of something painted around (0, 0).
+  painted(name, w, h, draw) {
+    return this.add.image(0, 0, centredTexture(this, `shop-${name}`, draw, w, h));
+  }
+
   // Smaller card, 390 x 150, centred on (x, y) - offsets span -195..195 and
   // -75..75. Locked items (not enough retread stars) are greyed out: grey
   // background, faded icon, grey texts, no pips and no buy button, only the
@@ -608,12 +619,14 @@ export default class ShopScene extends Phaser.Scene {
 
     const card = this.add.container(x, y);
 
-    const bg = this.add.graphics();
-    bg.fillStyle(unlocked ? 0xfff6e0 : 0xd8d8d8, 1);
-    bg.fillRoundedRect(-195, -75, 390, 150, 14);
-    bg.lineStyle(4, OUTLINE, 1);
-    bg.strokeRoundedRect(-195, -75, 390, 150, 14);
-    card.add(bg);
+    // Backgrounds, pips and buttons are images: some twenty cards made of
+    // Graphics were rebuilt in every frame, which stutters on tablets.
+    card.add(this.painted(`card-${unlocked}`, 396, 156, (g) => {
+      g.fillStyle(unlocked ? 0xfff6e0 : 0xd8d8d8, 1);
+      g.fillRoundedRect(-195, -75, 390, 150, 14);
+      g.lineStyle(4, OUTLINE, 1);
+      g.strokeRoundedRect(-195, -75, 390, 150, 14);
+    }));
 
     // icon
     const icon = this.add.image(-150, -8, `up-${key}`).setScale(1 / 3);
@@ -676,13 +689,13 @@ export default class ShopScene extends Phaser.Scene {
 
     // level pips: one per purchasable level
     for (let i = 0; i < CONFIG.UPGRADE_LEVEL_MAX; i += 1) {
-      const pip = this.add.graphics();
       const filled = i < level;
-      pip.fillStyle(filled ? 0xffd23f : 0xd8d8d8, 1);
-      pip.fillCircle(-100 + i * 22, 30, 7);
-      pip.lineStyle(3, OUTLINE, 1);
-      pip.strokeCircle(-100 + i * 22, 30, 7);
-      card.add(pip);
+      card.add(this.painted(`pip-${filled}`, 20, 20, (g) => {
+        g.fillStyle(filled ? 0xffd23f : 0xd8d8d8, 1);
+        g.fillCircle(0, 0, 7);
+        g.lineStyle(3, OUTLINE, 1);
+        g.strokeCircle(0, 0, 7);
+      }).setPosition(-100 + i * 22, 30));
     }
 
     // buy button (shows the price, grey when too expensive or maxed)
@@ -695,13 +708,13 @@ export default class ShopScene extends Phaser.Scene {
     const w = 150; // wide enough for "22.551 Münzen"
     const h = 40;
     const container = this.add.container(x, y);
-    const gfx = this.add.graphics();
     const color = maxed || !affordable ? 0x9a9a9a : 0x3fae4e;
-    gfx.fillStyle(color, 1);
-    gfx.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
-    gfx.lineStyle(3, OUTLINE, 1);
-    gfx.strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
-    container.add(gfx);
+    container.add(this.painted(`buy-${color}`, w + 6, h + 6, (g) => {
+      g.fillStyle(color, 1);
+      g.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
+      g.lineStyle(3, OUTLINE, 1);
+      g.strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
+    }));
 
     const labelStyle = {
       fontFamily: '"Arial Black", Arial, sans-serif',

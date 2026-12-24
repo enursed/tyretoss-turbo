@@ -11,6 +11,28 @@ let els = null; // cached DOM elements, filled on first use
 let wired = false;
 let onSubmit = null;
 
+const COMPACT_BELOW_PX = 250; // the full card needs about this much height
+
+// Which part of the page is visible: on phones the keyboard covers the page
+// without making it smaller, so a centred card ends up behind it.
+export function overlayBox(viewport) {
+  return {
+    top: `${Math.round(viewport.offsetTop)}px`,
+    height: `${Math.round(viewport.height)}px`,
+    compact: viewport.height < COMPACT_BELOW_PX,
+  };
+}
+
+function fitToVisible() {
+  const viewport = window.visualViewport;
+  if (!viewport || !isNameOverlayOpen()) return;
+  const { overlay } = getEls();
+  const box = overlayBox(viewport);
+  overlay.style.top = box.top;
+  overlay.style.height = box.height;
+  overlay.classList.toggle('compact', box.compact);
+}
+
 function getEls() {
   if (els) return els;
   els = {
@@ -45,6 +67,10 @@ function wire() {
     if (cb) cb(null); // null = skipped
   };
 
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitToVisible);
+    window.visualViewport.addEventListener('scroll', fitToVisible);
+  }
   e.submit.addEventListener('click', doSubmit);
   e.cancel.addEventListener('click', doCancel);
   // Keys typed into the input must NOT reach Phaser (window listeners) and
@@ -75,6 +101,7 @@ export function showNameOverlay({ defaultName = '', onSubmit: callback }) {
   e.input.maxLength = PLAYER_NAME_MAX;
   onSubmit = callback;
   e.overlay.hidden = false;
+  fitToVisible();
   e.input.focus();
   e.input.select();
 }

@@ -33,6 +33,7 @@ const game = new Phaser.Game({
   width: 1280,
   height: 720,
   backgroundColor: '#a8dcf5',
+  powerPreference: 'high-performance',
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,

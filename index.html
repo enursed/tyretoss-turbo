@@ -85,6 +85,23 @@
     }
     #name-submit { background: #3fae4e; color: #ffffff; }
     #name-cancel { background: #e8e8e8; color: #5a5f66; }
+    /* Phone held sideways with the keyboard open: only a strip of the page is
+       left (nameOverlay.js sets the class). Field and buttons in one row. */
+    #name-overlay.compact { align-items: flex-start; }
+    #name-overlay.compact #name-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: min(640px, calc(100% - 16px));
+      box-sizing: border-box;
+      padding: 2px 6px;
+      border-width: 2px;
+      border-radius: 10px;
+    }
+    #name-overlay.compact #name-title, #name-overlay.compact #name-label { display: none; }
+    #name-overlay.compact #name-input { flex: 1 1 0; width: 0; min-width: 0; padding: 2px 8px; border-width: 2px; }
+    #name-overlay.compact #name-buttons { margin: 0; gap: 8px; }
+    #name-overlay.compact #name-buttons button { font-size: 15px; padding: 5px 10px; }
 
     /* About overlay (opened from the menu's version label). Same comic style
        as the name card. All text is filled from src/i18n.js + src/about.js by
@@ -247,6 +264,20 @@
     @media (max-height: 640px) and (min-width: 600px) {
       #backup-main:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     }
+    /* Phone held sideways with the browser's own bars: about 250 to 330 px are
+       left. No title, smaller hints, the message next to the back button.
+       dvh = the height really visible (in Safari 100vh ignores the bars). */
+    @media (max-height: 340px) and (min-width: 600px) {
+      #backup-overlay:not(.confirming) #backup-title { display: none; }
+      #backup-content p { font-size: 14px; line-height: 1.25; margin-bottom: 4px; }
+      #backup-content textarea { height: 36px; height: clamp(36px, calc(100dvh - 215px), 64px); padding: 4px 8px; }
+      #backup-main .backup-buttons { gap: 6px; }
+      #backup-main .backup-buttons button { font-size: 13px; padding: 8px 6px; }
+      #backup-card { position: relative; }
+      #backup-content h2 { font-size: 18px; line-height: 1.15; margin: 2px 0 4px; }
+      #backup-main-buttons { justify-content: flex-start; }
+      #backup-message { position: absolute; left: 130px; right: 20px; bottom: 10px; margin: 0; font-size: 14px; text-align: left; }
+    }
   </style>
   <!-- integrity: the browser refuses the file if the CDN ever delivers something else. -->
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"
@@ -299,6 +330,7 @@
             <p data-t="backup.loadHint"></p>
             <textarea id="backup-input" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
             <div class="backup-buttons">
+              <button id="backup-paste" type="button" data-t="backup.paste"></button>
               <button id="backup-load" type="button" data-t="backup.load"></button>
               <button id="backup-open-file" type="button" data-t="backup.openFile"></button>
             </div>

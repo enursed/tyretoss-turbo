@@ -9,6 +9,7 @@
 import { CONFIG } from '../config.js';
 import { skyLifeBetween, auroraStrength } from './skyLife.js';
 import { Aurora } from './aurora.js';
+import { TileStrip, visibleRange } from './tileStrip.js';
 import { hashRandom } from './scenery.js';
 import { t } from '../i18n.js';
 
@@ -27,6 +28,7 @@ const BG_CULL_LEFT = 640 - 640 / CONFIG.ZOOM_MIN - 600;
 const BG_CULL_RIGHT = 640 + 640 / CONFIG.ZOOM_MIN + 900;
 const MAX_SKY_OBJECTS = 16; // never more than 16 sky-life slots at once
 const MARGIN_M = 40; // extra metres beyond the 300 px view margin
+const CLOUD_TILE_W = 1024; // width of the cloud textures (skyArt.js)
 const SCATTER_MS = 1600; // a scattered flock fades out over this time
 
 // Small helpers (Math.random is allowed here: visual jitter only, the slot
@@ -39,19 +41,12 @@ export class SkyLayer {
     this.scene = scene;
     this.banner = null; // text key behind the plane in a season, null = the game's name
 
-    // Cloud layers: zoom-safe 2560 px wide, origin top-left, screen-fixed
-    // horizontally (scrollFactorX 0, tilePositionX does the parallax) and
-    // pinned vertically per layer (scrollFactorY from the config). The height
-    // is the texture height, which already includes the 4 bleed rows.
+    // Cloud layers: screen-fixed horizontally (the texture position does the
+    // parallax), pinned vertically per layer (scrollFactorY from the config).
+    // The texture height includes the 4 transparent rows at the bottom.
     this.clouds = CONFIG.CLOUD_LAYERS.map((layer) => {
-      const tex = scene.textures.get(layer.key);
-      const tile = scene.add
-        .tileSprite(-640, layer.y, 2560, tex.height, layer.key)
-        .setOrigin(0, 0)
-        .setScrollFactor(0, layer.scrollFactorY)
-        .setAlpha(layer.alpha)
-        .setDepth(layer.depth);
-      return { layer, tile };
+      const { height } = scene.textures.get(layer.key).getSourceImage();
+      return { layer, strip: new TileStrip(scene, { y: layer.y, height, depth: layer.depth, scrollFactorY: layer.scrollFactorY }) };
     });
 
     // Northern lights (depth -9.7: behind the far clouds, in front of the stars).
@@ -73,10 +68,12 @@ export class SkyLayer {
     const dtS = delta / 1000;
 
     // a) Clouds: parallax scroll + time drift, day tint, dimmed at night.
-    for (const { layer, tile } of this.clouds) {
-      tile.tilePositionX = camera.scrollX * layer.parallaxX + (time / 1000) * layer.driftPxS;
-      tile.setTint(day.tint);
-      tile.setAlpha(layer.alpha * (1 - 0.4 * day.night));
+    const [viewLeft, viewRight] = visibleRange(camera.zoom);
+    for (const { layer, strip } of this.clouds) {
+      const scroll = camera.scrollX * layer.parallaxX + (time / 1000) * layer.driftPxS + 640;
+      strip.begin(camera);
+      strip.add(layer.key, CLOUD_TILE_W, viewLeft, viewRight, scroll, layer.alpha * (1 - 0.4 * day.night), day.tint);
+      strip.end();
     }
 
     // b) Northern lights: only over the arctic zone at night.
@@ -360,7 +357,7 @@ export class SkyLayer {
 
   destroy() {
     this.reset();
-    for (const { tile } of this.clouds) tile.destroy();
+    for (const { strip } of this.clouds) strip.destroy();
     this.clouds = [];
     this.aurora.destroy();
   }

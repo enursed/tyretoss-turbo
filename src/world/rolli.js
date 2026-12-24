@@ -138,6 +138,12 @@ export class Launcher {
     this.drawBands(this.restPouch);
   }
 
+  // Graphics cost time in every frame, also far outside the view.
+  setBandsVisible(visible) {
+    this.bandBack.setVisible(visible);
+    this.bandFront.setVisible(visible);
+  }
+
   // offset: Rolli's drawn offset from the rest centre ({0, 0} = at rest).
   // The pouch sits on his back, on the side facing away from the throw.
   setPull(offset) {

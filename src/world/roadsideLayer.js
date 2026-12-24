@@ -6,6 +6,7 @@
 import { CONFIG } from '../config.js';
 import { roadsideAt } from './roadside.js';
 import { roadsideTextureKey } from './roadsideArt.js';
+import { onScreenY } from './tileStrip.js';
 
 const PXM = CONFIG.PX_PER_METER;
 
@@ -43,12 +44,15 @@ export class RoadsideLayer {
       this.slots.set(slot, prop ? this.build(prop) : null);
     }
 
+    // not drawn while the road is far below the view
+    const shown = onScreenY(CONFIG.ROAD_TOP_Y - 160, 160, 1, camera);
     const retint = day.tint !== this.tint;
     this.tint = day.tint;
     for (const item of this.slots.values()) {
       if (!item) continue;
+      for (const sprite of item.sprites) sprite.setVisible(shown);
       if (retint) for (const sprite of item.sprites) sprite.setTint(day.tint);
-      if (item.lights) item.lights.setVisible(day.night > 0).setAlpha(day.night);
+      if (item.lights) item.lights.setVisible(shown && day.night > 0).setAlpha(day.night);
     }
   }
 
