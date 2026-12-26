@@ -28,6 +28,12 @@ export const ABOUT_STORY = {
 // Player-friendly release notes, NEWEST FIRST. One entry per version.
 export const RELEASE_NOTES = [
   {
+    version: '1.19.2',
+    date: '2026-12-26',
+    de: ['Auf dem Startbildschirm deines Handys habe ich jetzt mein eigenes Symbol.'],
+    en: ['I now have my own icon on the home screen of your phone.'],
+  },
+  {
     version: '1.19.1',
     date: '2026-12-24',
     de: [
