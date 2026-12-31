@@ -23,6 +23,7 @@ import { storage } from '../systems/Storage.js';
 import { sound } from '../systems/Sound.js';
 import { t, formatCoins } from '../i18n.js';
 import { coinLabel } from '../systems/coinLabel.js';
+import { starPill } from '../systems/starPill.js';
 
 const OUTLINE = 0x1a1a1a;
 const S = 3; // icons are drawn at 3x and displayed at 1/3 scale (BootScene pattern)
@@ -380,9 +381,11 @@ export default class ShopScene extends Phaser.Scene {
 
   // Per-star bonuses come from CONFIG (never hard-coded): 0.25 -> 25 %,
   // 0.05 -> 5 %. The workshop shows the CURRENT total (stars so far).
+  // Two lines (star pill, then the bonus) so it stays clear of the title.
   buildPrestigeText() {
+    this.prestigePill = null; // the scene object survives a restart, the pill does not
     this.prestigeText = this.add
-      .text(24, 44, '', {
+      .text(24, 63, '', {
         fontFamily: '"Arial Black", Arial, sans-serif',
         fontSize: '19px',
         fontStyle: 'bold',
@@ -397,14 +400,15 @@ export default class ShopScene extends Phaser.Scene {
 
   refreshPrestige() {
     const n = this.progress.prestige || 0;
+    if (this.prestigePill) this.prestigePill.destroy();
+    this.prestigePill = n > 0 ? starPill(this, 24, 30, n).setDepth(10) : null;
     if (n <= 0) {
       this.prestigeText.setVisible(false);
     } else {
       const coinsPct = Math.round(n * CONFIG.PRESTIGE_COIN_BONUS * 100);
       const powerPct = Math.round(n * CONFIG.PRESTIGE_POWER_BONUS * 100);
       this.prestigeText
-        // Two lines (stars, then the bonus) so it stays clear of the title.
-        .setText(`${'\u2605'.repeat(n)}\n${t('shop.prestigeBonus', { coins: coinsPct, power: powerPct })}`)
+        .setText(t('shop.prestigeBonus', { coins: coinsPct, power: powerPct }))
         .setVisible(true);
     }
     // The retread button only appears while every upgrade is maxed.
@@ -657,22 +661,18 @@ export default class ShopScene extends Phaser.Scene {
     );
 
     if (!unlocked) {
-      // where the buy button would be: the star count that unlocks the item.
-      // Right-aligned to the button's right edge, so nine stars still fit in
-      // the card (centred on the button they ran over the card border).
+      // where the buy button would be: the star count that unlocks the item,
+      // right-aligned to the button's right edge (its x + half its width).
+      const pill = starPill(this, 112 + 75, 45, unlockStars(key), { align: 'right' });
+      card.add(pill);
       card.add(
         this.add
-          .text(
-            112 + 75, // buy button x + half its width (buildBuyButton)
-            45,
-            t('shop.unlockAt', { stars: '\u2605'.repeat(unlockStars(key)) }),
-            {
-              fontFamily: '"Arial Black", Arial, sans-serif',
-              fontSize: '16px',
-              fontStyle: 'bold',
-              color: '#7a7a7a',
-            },
-          )
+          .text(pill.x - pill.width / 2 - 8, 45, t('shop.unlockAt'), {
+            fontFamily: '"Arial Black", Arial, sans-serif',
+            fontSize: '16px',
+            fontStyle: 'bold',
+            color: '#7a7a7a',
+          })
           .setOrigin(1, 0.5),
       );
       // Clicking a locked card answers with a soft "no" (grey card, no hover).

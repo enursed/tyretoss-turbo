@@ -12,6 +12,7 @@ import { tyreView, TYRE_SQUASH } from '../world/tyreView.js';
 import { dayAt } from '../world/scenery.js';
 import { shadowFor } from '../world/shadow.js';
 import { coinLabel } from '../systems/coinLabel.js';
+import { starPill } from '../systems/starPill.js';
 import { t, setLanguage, getLanguage, formatCoins } from '../i18n.js';
 import { tyreTextureKey } from '../world/tyreTexture.js';
 import { isTouchDevice, BUTTON_HIT, drawFullscreenButton } from '../systems/touch.js';
@@ -354,9 +355,8 @@ export default class MenuScene extends Phaser.Scene {
   }
 
   buildCoinsText() {
-    // The scene object survives a restart, its texts do not: without this the
-    // stars were written to a destroyed text from the second visit on.
-    this.prestigeText = null;
+    // The scene object survives a restart, the pill does not.
+    this.prestigePill = null;
     // total coins from saved progress (phase 2): coin icon + amount
     this.coinsText = coinLabel(this, 1256, 96, {
       value: formatCoins(0),
@@ -390,24 +390,8 @@ export default class MenuScene extends Phaser.Scene {
     // launcher tyre then wears the rim colour of the current star level.
     const n = prestige > 0 ? prestige : 0;
     if (this.menuTyre && n > 0) this.menuTyre.setTexture(tyreTextureKey(n));
-    if (n <= 0) {
-      if (this.prestigeText) this.prestigeText.setVisible(false);
-      return;
-    }
-    if (!this.prestigeText) {
-      this.prestigeText = this.add
-        .text(1256, 136, '', {
-          fontFamily: '"Arial Black", Arial, sans-serif',
-          fontSize: '26px',
-          fontStyle: 'bold',
-          color: '#ffd23f',
-          stroke: '#1a1a1a',
-          strokeThickness: 6,
-        })
-        .setOrigin(1, 0.5)
-        .setDepth(10);
-    }
-    this.prestigeText.setText(t('menu.prestige', { stars: '\u2605'.repeat(n) })).setVisible(true);
+    if (this.prestigePill) this.prestigePill.destroy();
+    this.prestigePill = n > 0 ? starPill(this, 1256, 138, n, { align: 'right', fontSize: 24 }).setDepth(10) : null;
   }
 
   buildLanguageSwitcher() {

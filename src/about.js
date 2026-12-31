@@ -28,6 +28,12 @@ export const ABOUT_STORY = {
 // Player-friendly release notes, NEWEST FIRST. One entry per version.
 export const RELEASE_NOTES = [
   {
+    version: '1.19.3',
+    date: '2026-12-31',
+    de: ['Deine Sterne stehen jetzt überall als Schild mit Zahl, auch im Startmenü und in der Werkstatt. So musst du sie nicht mehr zählen.'],
+    en: ['Your stars are now shown as a badge with a number everywhere, also in the start menu and the workshop. No more counting.'],
+  },
+  {
     version: '1.19.2',
     date: '2026-12-26',
     de: ['Auf dem Startbildschirm deines Handys habe ich jetzt mein eigenes Symbol.'],

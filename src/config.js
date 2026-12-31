@@ -7,7 +7,7 @@ export const CONFIG = {
   DRIVE_LINE_OFFSET_PX: 40, // drive line (far lane) = ROAD_TOP_Y + this
 
   // version label shown in the menu
-  VERSION: '1.19.2',
+  VERSION: '1.19.3',
 
   // physics
   GRAVITY: 20, // m/s^2
@@ -222,7 +222,7 @@ export const CONFIG = {
   // Rim colour per star: index 0 is the classic silver (prestige 0), then one
   // colour per retread star (PRESTIGE_MAX = 9).
   PRESTIGE_RIM_COLORS: [0xc9ccd4, 0xcd7f32, 0xf2c230, 0xd9534f, 0x4a90e2, 0x9b59b6, 0x2fbf71, 0xff4fa3, 0xff7f11, 0xa6ff00],
-  // Fill of the star pill ("★ 3") in the leaderboard, light so the dark label
+  // Fill of the star pill ("★ 3", systems/starPill.js), light so the dark label
   // stays readable. Index = stars; index 0 is unused (no pill without stars).
   // Keep the length PRESTIGE_MAX + 1 - a missing entry draws a black pill.
   PRESTIGE_PILL_COLORS: [0xffffff, 0xd08a4a, 0xc8ccd2, 0xffd23f, 0x5fd3c8, 0xc58cff, 0x7ddc9e, 0xff9ccc, 0xffb066, 0xd0ff80],

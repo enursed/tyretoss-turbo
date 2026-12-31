@@ -7,7 +7,9 @@
 // asks before the saved game is replaced.
 
 import { t, formatCoins, formatDistance, formatDate } from '../i18n.js';
+import { CONFIG } from '../config.js';
 import { storage } from './Storage.js';
+import { starLabel } from './starPill.js';
 import {
   backupFileName,
   collectBackup,
@@ -229,10 +231,19 @@ function offerBackup(text) {
   setView(true);
 }
 
+// The star pill of the game scenes (systems/starPill.js) as HTML.
+function starPillElement(stars) {
+  const pill = document.createElement('span');
+  pill.className = 'star-pill';
+  pill.style.backgroundColor = `#${CONFIG.PRESTIGE_PILL_COLORS[stars].toString(16).padStart(6, '0')}`;
+  pill.textContent = starLabel(stars);
+  return pill;
+}
+
 function fillTable(now, backup) {
   const rows = [
     ['coins', (d) => formatCoins(d.progress.coins)],
-    ['stars', (d) => '\u2605'.repeat(d.progress.prestige) || '\u2013'],
+    ['stars', (d) => (d.progress.prestige > 0 ? starPillElement(d.progress.prestige) : '\u2013')],
     ['upgrades', (d) => formatCoins(upgradeLevels(d.progress))],
     ['best', (d) => formatDistance(d.progress.best)],
     ['name', (d) => d.name || '\u2013'],
@@ -241,9 +252,10 @@ function fillTable(now, backup) {
   els.table.textContent = '';
   const addRow = (cells, tag) => {
     const tr = document.createElement('tr');
-    cells.forEach((text, i) => {
+    cells.forEach((content, i) => {
       const cell = document.createElement(i === 0 ? 'th' : tag);
-      cell.textContent = text;
+      if (typeof content === 'string') cell.textContent = content;
+      else cell.appendChild(content);
       tr.appendChild(cell);
     });
     els.table.appendChild(tr);

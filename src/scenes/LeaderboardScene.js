@@ -4,13 +4,13 @@
 // returns to whichever scene opened it. The entry that was just added
 // (registry 'ttHighlightId') is highlighted.
 
-import { CONFIG } from '../config.js';
 import { storage } from '../systems/Storage.js';
 import { t, formatDecimal, formatDistance, formatSpeed, formatShortDate } from '../i18n.js';
 import { clampPrestige } from '../progress.js';
 import { sound } from '../systems/Sound.js';
 import { canWatch } from '../replayWatch.js';
 import { hintKey } from '../systems/touch.js';
+import { starPill } from '../systems/starPill.js';
 
 const OUTLINE = 0x1a1a1a;
 const ROW_H = 42;
@@ -29,10 +29,6 @@ const CARD_ODD_ALPHA = 0.18;
 // Podium medals for ranks 1-3.
 const MEDAL_R = 16;
 const MEDAL_COLORS = { 1: 0xffd23f, 2: 0xc8ccd2, 3: 0xd08a4a };
-
-// Prestige pill behind the name: fill per star count (1-9).
-const PILL_H = 26;
-const PILL_RADIUS = 13;
 
 // Tabs (Top 10 / per player).
 const TAB_Y = 140;
@@ -292,25 +288,7 @@ export default class LeaderboardScene extends Phaser.Scene {
       // Prestige pill behind the name (entries from before v1.5.0 have none).
       const stars = clampPrestige(entry.prestige);
       if (stars > 0) {
-        // The pill fits its own label, not the name.
-        const label = this.add
-          .text(0, y, `\u2605 ${stars}`, {
-            fontFamily: 'Arial, sans-serif',
-            fontSize: '18px',
-            fontStyle: 'bold',
-            color: '#1a1a1a',
-          })
-          .setOrigin(0.5);
-        const pillW = label.width + 20;
-        const pillX = nameText.x + nameText.width + 10;
-        label.setX(pillX + pillW / 2);
-        const pill = this.add.graphics();
-        pill.fillStyle(CONFIG.PRESTIGE_PILL_COLORS[stars], 1);
-        pill.fillRoundedRect(pillX, y - PILL_H / 2, pillW, PILL_H, PILL_RADIUS);
-        pill.lineStyle(2, OUTLINE, 1);
-        pill.strokeRoundedRect(pillX, y - PILL_H / 2, pillW, PILL_H, PILL_RADIUS);
-        this.rowsLayer.add(pill);
-        this.rowsLayer.add(label);
+        this.rowsLayer.add(starPill(this, nameText.x + nameText.width + 10, y, stars));
       }
 
       this.rowsLayer.add(this.add.text(DIST_X, y, formatDistance(entry.distance), style).setOrigin(1, 0.5));
@@ -401,24 +379,7 @@ export default class LeaderboardScene extends Phaser.Scene {
       nameText.setFontSize(size - 2);
     }
     if (stars > 0) {
-      const label = this.add
-        .text(0, py + 38, `\u2605 ${stars}`, {
-          fontFamily: 'Arial, sans-serif',
-          fontSize: '18px',
-          fontStyle: 'bold',
-          color: '#1a1a1a',
-        })
-        .setOrigin(0.5);
-      const pillW = label.width + 20;
-      const pillX = nameText.x + nameText.width + 10;
-      label.setX(pillX + pillW / 2);
-      const pill = this.add.graphics();
-      pill.fillStyle(CONFIG.PRESTIGE_PILL_COLORS[stars], 1);
-      pill.fillRoundedRect(pillX, py + 38 - PILL_H / 2, pillW, PILL_H, PILL_RADIUS);
-      pill.lineStyle(2, OUTLINE, 1);
-      pill.strokeRoundedRect(pillX, py + 38 - PILL_H / 2, pillW, PILL_H, PILL_RADIUS);
-      layer.add(pill);
-      layer.add(label);
+      layer.add(starPill(this, nameText.x + nameText.width + 10, py + 38, stars));
     }
 
     // Distance (big) + date.

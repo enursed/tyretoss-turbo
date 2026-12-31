@@ -11,7 +11,6 @@ const de = {
   'menu.soon': 'bald',
   'menu.hint': 'Ziehen, loslassen, Rolli fliegt!',
   'menu.language': 'Sprache',
-  'menu.prestige': '{stars}', // retread stars under the coins (e.g. "★★★")
 
   // HUD
   'hud.airPressure': 'Luftdruck',
@@ -138,7 +137,7 @@ const de = {
   'shop.quality.desc': 'Praller, weniger Reibung. Ab Stufe 4: Runflat',
   'shop.ramp.name': 'Startrampe',
   'shop.ramp.desc': '+0,6 m höher und +1,5 m/s schneller pro Stufe',
-  'shop.unlockAt': 'ab {stars}',
+  'shop.unlockAt': 'ab', // followed by the star pill
   'shop.turbo.name': 'Turbo-Kompressor',
   'shop.turbo.desc': 'Kompressor +0,8 m/s, Start +0,2 m/s pro Stufe',
   'shop.shock.name': 'Stoßdämpfer',
@@ -219,7 +218,6 @@ const en = {
   'menu.soon': 'soon',
   'menu.hint': 'Drag, release, let Rolli fly!',
   'menu.language': 'Language',
-  'menu.prestige': '{stars}', // retread stars under the coins (e.g. "★★★")
 
   'hud.airPressure': 'Air pressure',
   'hud.newThrow': 'Click for a new throw',
@@ -342,7 +340,7 @@ const en = {
   'shop.quality.desc': 'Bouncier, less friction. Level 4+: runflat',
   'shop.ramp.name': 'Launch ramp',
   'shop.ramp.desc': '+0.6 m higher and +1.5 m/s faster per level',
-  'shop.unlockAt': 'from {stars}',
+  'shop.unlockAt': 'from', // followed by the star pill
   'shop.turbo.name': 'Turbo compressor',
   'shop.turbo.desc': 'Compressor +0.8 m/s, launch +0.2 m/s per level',
   'shop.shock.name': 'Shock absorbers',
