@@ -55,6 +55,7 @@ export const arctic = {
       g.fillStyle(0xffd86b, 1);
       g.fillRect(443, shoreY - 63, 28, 20);
       g.fillRect(519, shoreY - 63, 28, 20);
+      return;
     }
 
     // dark blue sea strip in front (full width -> seamless)
@@ -76,7 +77,7 @@ export const arctic = {
     g.fillEllipse(680, seaTop + 36, 70, 13);
     g.fillStyle(0xcfe0ec, 1);
     g.fillEllipse(520, seaTop + 32, 90, 12);
-    if (!lights) polarBear(g, 520, seaTop + 26, 40, -1);
+    polarBear(g, 520, seaTop + 26, 40, -1);
   },
 
   near(g, w, h, lights) {

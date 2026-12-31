@@ -368,7 +368,10 @@ export default class ShopScene extends Phaser.Scene {
       this.refresh();
     });
 
-    this.input.keyboard.on('keydown-ESC', () => this.goBack());
+    this.input.keyboard.on('keydown-ESC', () => {
+      if (this.confirmLayer) this.hideConfirm();
+      else this.goBack();
+    });
   }
 
   refresh() {
@@ -541,10 +544,12 @@ export default class ShopScene extends Phaser.Scene {
         this.applyScroll();
       }
     });
-    this.input.on('pointerup', () => {
+    const release = () => {
       this.scrollbarDragging = false;
       this.dragScroll.active = false;
-    });
+    };
+    this.input.on('pointerup', release);
+    this.input.on('pointerupoutside', release); // mouse let go beside the game
   }
 
   // A tap on a card or a buy button. A mouse acts on press (as before); a
@@ -944,6 +949,10 @@ export default class ShopScene extends Phaser.Scene {
     this.hideConfirm();
     this.progress = defaultProgress();
     storage.saveProgress(this.progress);
+    // The HUD record is max(saved, session), and the last result belongs to
+    // the old saved game: forget both ("Back" then leads to the menu).
+    this.registry.set('ttSessionBest', 0);
+    this.registry.remove('ttLastResult');
     this.refresh();
   }
 

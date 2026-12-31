@@ -563,6 +563,7 @@ class SoundSystem {
       try {
         if (document.hidden) {
           this._stopMusic(true);
+          this.updateMotion('paused', 0); // the game stands still, its next frame brings the wind back
         } else {
           this._startMusic();
         }

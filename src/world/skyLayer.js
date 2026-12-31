@@ -81,9 +81,10 @@ export class SkyLayer {
 
     // c) Sky life: the visible world range (view +- 300 px, plus a 40 m
     // margin) is turned into a metre range and queried deterministically.
-    const wv = camera.worldView;
-    const left = wv.x;
-    const right = wv.x + wv.width;
+    // Not camera.worldView: right after a restart that is still the old place,
+    // and birds made there would be gone for the whole throw.
+    const left = camera.scrollX + viewLeft;
+    const right = camera.scrollX + viewRight;
     const entries = skyLifeBetween((left - 300) / PXM - MARGIN_M, (right + 300) / PXM + MARGIN_M, zoneCfg);
 
     // The cap counts slots, not sprites (a flock is one sky-life object).

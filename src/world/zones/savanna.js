@@ -80,7 +80,7 @@ export const savanna = {
     if (lights) {
       // lights mode: only the jeep headlights
       g.fillStyle(0xfff2b0, 1);
-      g.fillCircle(500, baseY - 22, 6);
+      g.fillCircle(514, baseY - 20, 6);
       return;
     }
     // dry grass tufts
@@ -121,7 +121,7 @@ export const savanna = {
     g.fillStyle(0x8a8a92, 1);
     g.fillCircle(598, baseY - 20, 3);
     g.fillStyle(0xf2e2a0, 1); // headlight
-    g.fillCircle(500, baseY - 22, 4);
+    g.fillCircle(514, baseY - 20, 4);
     // warthog: low body, bristle mane, snout, small tusks
     g.fillStyle(0x8a6b45, 1);
     g.fillEllipse(870, baseY - 14, 52, 24);

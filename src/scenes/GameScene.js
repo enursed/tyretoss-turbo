@@ -389,7 +389,7 @@ export default class GameScene extends Phaser.Scene {
       this.lastAimStep = null; // the first click ticks again
     });
 
-    this.input.on('pointerup', (pointer) => {
+    const release = (pointer) => {
       if (this.state !== 'aiming' || !this.dragStart) return;
       const result = this.currentDragResult(pointer);
       if (!result.valid) {
@@ -400,7 +400,9 @@ export default class GameScene extends Phaser.Scene {
       this.pull = null; // the launch takes the offset over (snap, no settle)
       this.cancelDrag();
       this.launch(result, pulled);
-    });
+    };
+    this.input.on('pointerup', release);
+    this.input.on('pointerupoutside', release); // mouse let go beside the game
 
     // Right click cancels even while dragging (contextmenu is suppressed).
     this.input.mouse.disableContextMenu();
@@ -426,6 +428,7 @@ export default class GameScene extends Phaser.Scene {
       this.exitReplay();
       return;
     }
+    if (this.resultPending) return; // stuck in a pothole: the result (maybe a top-10 place) comes first
     destroyDebug(this);
     sound.stopMotion();
     sound.setMusicMood('calm'); // back to calm music with the menu
@@ -593,15 +596,7 @@ export default class GameScene extends Phaser.Scene {
     this.lastMoodEvent = null;
     clearSlick(this);
     // A finished or aborted throw becomes a fresh one; the session best stays.
-    for (const obj of this.track.objects) {
-      stopIdle(obj);
-      if (obj.sprite) obj.sprite.destroy();
-      if (obj.decoSprite) obj.decoSprite.destroy();
-      if (obj.shadowSprite) obj.shadowSprite.destroy();
-      obj.sprite = null;
-      obj.decoSprite = null;
-      obj.shadowSprite = null;
-    }
+    for (const obj of this.track.objects) this.clearObjectSprites(obj);
     this.track = new TrackGenerator(this.cfg, this.seed);
     this.sky.reset(); // fresh sky life for the new throw
     this.seasonSky.reset();
@@ -736,8 +731,8 @@ export default class GameScene extends Phaser.Scene {
     } else if (event === 'pothole-end') {
       // apply() already set phase = "stopped"; ResultScene shows the reason.
       this.endReason = 'pothole';
-    } else if (event === 'compressor') {
-      this.tyreSprite.setTexture(tyreTextureKey(this.progress.prestige)); // air pressure restored
+    } else if (event === 'compressor' || event === 'lift') {
+      this.tyreSprite.setTexture(tyreTextureKey(this.progress.prestige, this.tyre.flat)); // round again
     }
     // Every event shows a short floating label: object name + the change of
     // the forward speed (red for obstacles, green for helpers).
@@ -912,10 +907,16 @@ export default class GameScene extends Phaser.Scene {
 
   // ------------------------------------------------------- objects & tyre
 
-  // Create sprites for new track objects, destroy sprites far behind.
+  // Create sprites for new track objects, destroy sprites far behind. Objects
+  // Rolli has left behind stay in the track list, but must not get new sprites.
   syncObjectSprites() {
     const aheadM = this.tyre ? this.tyre.x : this.camera.scrollX / PXM + 1280 / PXM;
+    const behindM = (this.tyre ? this.tyre.x : this.camera.scrollX / PXM) - DESTROY_BEHIND_M;
     for (const obj of this.track.objectsBetween(0, aheadM + 2 * this.cfg.TRACK_GAP_MAX_M)) {
+      if (obj.x + OBJECT_TYPES[obj.type].widthM < behindM) {
+        this.clearObjectSprites(obj);
+        continue;
+      }
       if (obj.sprite || obj.decoSprite) continue; // sprites already created
       // Textures are drawn at 3x; show them at 1/3 scale.
       if (!DECAL_ONLY_TYPES.has(obj.type)) {
@@ -944,22 +945,13 @@ export default class GameScene extends Phaser.Scene {
           .setDepth(DECAL_DEPTH);
       }
     }
-    const behindM = (this.tyre ? this.tyre.x : this.camera.scrollX / PXM) - DESTROY_BEHIND_M;
-    for (const obj of this.track.objectsBetween(0, behindM + 2 * this.cfg.TRACK_GAP_MAX_M)) {
-      if (obj.x + OBJECT_TYPES[obj.type].widthM >= behindM) continue;
-      stopIdle(obj);
-      if (obj.sprite) {
-        obj.sprite.destroy();
-        obj.sprite = null;
-      }
-      if (obj.decoSprite) {
-        obj.decoSprite.destroy();
-        obj.decoSprite = null;
-      }
-      if (obj.shadowSprite) {
-        obj.shadowSprite.destroy();
-        obj.shadowSprite = null;
-      }
+  }
+
+  clearObjectSprites(obj) {
+    stopIdle(obj);
+    for (const key of ['sprite', 'decoSprite', 'shadowSprite']) {
+      if (obj[key]) obj[key].destroy();
+      obj[key] = null;
     }
   }
 

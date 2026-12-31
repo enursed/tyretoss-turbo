@@ -33,14 +33,17 @@ export const sahara = {
       palm(g, 668, baseY - 6, 96);
       palm(g, 786, baseY - 6, 78);
       palm(g, 736, baseY - 10, 62);
+      g.fillStyle(0x6a5232, 1); // torch poles
+      g.fillRect(688, baseY - 40, 4, 40);
+      g.fillRect(772, baseY - 40, 4, 40);
       // Bedouin tent: striped canvas triangle + dark entrance
       g.fillStyle(0xe8dcc0, 1);
-      g.fillTriangle(850, baseY, 990, baseY, 920, baseY - 62);
+      g.fillTriangle(816, baseY, 956, baseY, 886, baseY - 62);
       g.fillStyle(0xc04a3a, 1); // stripes
-      g.fillTriangle(872, baseY, 894, baseY, 920, baseY - 52);
-      g.fillTriangle(922, baseY, 944, baseY, 920, baseY - 52);
+      g.fillTriangle(838, baseY, 860, baseY, 886, baseY - 52);
+      g.fillTriangle(888, baseY, 910, baseY, 886, baseY - 52);
       g.fillStyle(0x3a2e24, 1); // entrance
-      g.fillEllipse(920, baseY, 26, 30);
+      g.fillEllipse(886, baseY, 26, 30);
       // camel caravan of three, rider on the first
       camel(g, 170, baseY, 58, true);
       camel(g, 240, baseY, 52, false);
@@ -48,11 +51,7 @@ export const sahara = {
     } else {
       // lights mode: only the tent lantern and the two oasis torches
       g.fillStyle(0xffa040, 1);
-      g.fillCircle(920, baseY - 24, 5); // lantern in the tent entrance
-      g.fillStyle(0x6a5232, 1); // torch poles
-      g.fillRect(688, baseY - 40, 4, 40);
-      g.fillRect(772, baseY - 40, 4, 40);
-      g.fillStyle(0xffa040, 1);
+      g.fillCircle(886, baseY - 24, 5); // lantern in the tent entrance
       g.fillCircle(690, baseY - 44, 6);
       g.fillCircle(774, baseY - 44, 6);
     }

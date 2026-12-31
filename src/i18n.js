@@ -382,7 +382,7 @@ const en = {
   'event.chain': 'Chain ×{n}',
   'event.oilcombo': 'Oil combo!',
 
-  'object.clamp': 'Tire claw',
+  'object.clamp': 'Tyre claw',
   'object.pothole': 'Pothole',
   'object.ramp': 'Ramp',
   'object.nails': 'Nails',

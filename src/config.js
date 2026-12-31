@@ -7,7 +7,7 @@ export const CONFIG = {
   DRIVE_LINE_OFFSET_PX: 40, // drive line (far lane) = ROAD_TOP_Y + this
 
   // version label shown in the menu
-  VERSION: '1.19.3',
+  VERSION: '1.19.4',
 
   // physics
   GRAVITY: 20, // m/s^2
@@ -112,7 +112,7 @@ export const CONFIG = {
 
   // simulation
   FIXED_DT: 1 / 60, // s, fixed physics step
-  SIM_MAX_TIME_S: 120, // after this the throw ends with "timeout"
+  SIM_MAX_TIME_S: 600, // simulateThrow() gives up ("timeout"); the game itself has no limit, maxed throws take minutes
   REPLAY_MAX_TIME_S: 600, // server-side replay guard (anti-cheat stage 2)
   REPLAY_START_DELAY_MS: 900, // watching a throw: Rolli waits in the cradle this long
   REPLAY_END_DELAY_MS: 2200, // ... and the view stays this long after it stopped

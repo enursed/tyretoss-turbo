@@ -52,6 +52,7 @@ export const city = {
         g.fillRect(bx, baseY - bh, bw, bh);
         g.fillStyle(0x8a94a0, 1);
         g.fillRect(bx - 3, baseY - bh - 7, bw + 6, 7);
+        windows(g, bx, baseY - bh, bw, bh, false);
       }
 
       // church: nave + tower with spire and a clock
@@ -71,6 +72,9 @@ export const city = {
       g.lineStyle(2, 0x2e2e34, 1);
       g.lineBetween(347, baseY - 118, 347, baseY - 126);
       g.lineBetween(347, baseY - 118, 353, baseY - 115);
+
+      g.fillStyle(0x8a7a50, 1); // church window
+      g.fillRect(339, baseY - 69, 16, 20);
 
       // town hall with a stepped gable
       g.fillStyle(0xc86a4a, 1);
@@ -112,8 +116,8 @@ export const city = {
       g.fillRect(746 + 96 * 0.18, baseY - 82 + 14, 16, 18);
       g.fillRect(746 + 96 * 0.6, baseY - 82 + 14, 16, 18);
       g.fillRect(338, baseY - 70, 18, 22); // church window
-      g.fillRect(528, baseY - 70, 16, 16); // town hall round window
       g.fillRect(616, baseY - 60, 16, 18); // tyre shop window
+      g.fillCircle(536, baseY - 62, 9); // town hall round window
     }
   },
 

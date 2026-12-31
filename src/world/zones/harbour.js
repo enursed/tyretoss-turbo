@@ -67,6 +67,9 @@ export const harbour = {
       g.fillRect(850, h - 75, 90, 75);
       g.fillStyle(0x6a7480, 1);
       g.fillRect(884, h - 40, 26, 40); // door
+      // windows, lit at night
+      g.fillStyle(0x8a7a50, 1);
+      for (const [wx, wy] of [[60, 90], [84, 90], [862, 60], [886, 60]]) g.fillRect(wx + 1, h - wy + 1, 10, 12);
     }
     if (lights) {
       // red crane lights on the beam ends

@@ -344,13 +344,13 @@ const PROPS = {
       const R = 26;
       g.fillStyle(white, 1);
       g.fillCircle(cx, cy, R);
-      // four red segments, one per quadrant
+      // four red segments with white between them
       g.fillStyle(red, 1);
       for (let i = 0; i < 4; i += 1) {
-        const a0 = (i * Math.PI) / 2;
+        const a0 = (i * Math.PI) / 2 + Math.PI / 8;
         g.beginPath();
         g.moveTo(cx, cy);
-        g.arc(cx, cy, R, a0, a0 + Math.PI / 2, false);
+        g.arc(cx, cy, R, a0, a0 + Math.PI / 4, false);
         g.closePath();
         g.fillPath();
       }

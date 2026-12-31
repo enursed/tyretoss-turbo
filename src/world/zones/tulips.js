@@ -85,6 +85,7 @@ export const tulips = {
       }
       lampPost(g, 610, baseY, 84, true);
       lampPost(g, 800, baseY, 84, true);
+      return;
     }
 
     // canal strip in front of the houses (full width -> seamless)

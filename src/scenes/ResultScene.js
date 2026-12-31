@@ -40,8 +40,15 @@ export default class ResultScene extends Phaser.Scene {
     this.buildBackground();
     this.buildDistance(result);
     this.buildCoins(result);
-    this.buildBestAndTotal(result);
-    // navLocked: buttons do nothing while the leaderboard question is still
+    if (this.revisit) {
+      // back from the workshop: coins may have been spent since the throw
+      storage.loadProgress().then((progress) => {
+        if (this.scene.isActive()) this.buildBestAndTotal(progress.coins, progress.best);
+      });
+    } else {
+      this.buildBestAndTotal(result.totalCoins, result.best);
+    }
+    // navLocked: buttons and Esc do nothing while the leaderboard question is still
     // pending (async load + 1.4 s delay), so a click cannot leave the scene
     // before the name overlay appears. Unlocked again in checkLeaderboardSlot.
     this.navLocked = false;
@@ -52,7 +59,7 @@ export default class ResultScene extends Phaser.Scene {
     this.events.once('shutdown', () => hideNameOverlay());
 
     this.input.keyboard.on('keydown-ESC', () => {
-      if (!isNameOverlayOpen()) this.scene.start('Menu');
+      if (!this.navLocked && !isNameOverlayOpen()) this.scene.start('Menu');
     });
 
     this.checkLeaderboardSlot(result);
@@ -229,10 +236,10 @@ export default class ResultScene extends Phaser.Scene {
     }
   }
 
-  buildBestAndTotal(result) {
+  buildBestAndTotal(totalCoins, best) {
     // total coins: "Total" label, coin icon and amount, centred
     coinLabel(this, 640, 420, {
-      value: formatCoins(result.totalCoins),
+      value: formatCoins(totalCoins),
       prefix: t('result.totalLabel'),
       size: 24,
       style: {
@@ -247,7 +254,7 @@ export default class ResultScene extends Phaser.Scene {
     });
 
     this.add
-      .text(640, 458, `${t('result.best')}: ${formatDistance(result.best)}`, {
+      .text(640, 458, `${t('result.best')}: ${formatDistance(best)}`, {
         fontFamily: 'Arial, sans-serif',
         fontSize: '24px',
         fontStyle: 'bold',

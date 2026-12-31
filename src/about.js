@@ -28,6 +28,20 @@ export const ABOUT_STORY = {
 // Player-friendly release notes, NEWEST FIRST. One entry per version.
 export const RELEASE_NOTES = [
   {
+    version: '1.19.4',
+    date: '2026-12-31',
+    de: [
+      'Auf sehr weiten Würfen rolle ich jetzt flüssiger.',
+      'Viele kleine Fehler sind weg: Esc überspringt nicht mehr die Frage nach deinem Namen, und du kannst die Maus auch neben dem Spielfeld loslassen.',
+      'Die Landschaft ist aufgeräumt: Nachts leuchtet nur noch, was leuchten soll.',
+    ],
+    en: [
+      'I now roll more smoothly on very long throws.',
+      'Many small bugs are gone: Esc no longer skips the question for your name, and you can let go of the mouse beside the game.',
+      'The landscape is tidied up: at night only the things that should glow do.',
+    ],
+  },
+  {
     version: '1.19.3',
     date: '2026-12-31',
     de: ['Deine Sterne stehen jetzt überall als Schild mit Zahl, auch im Startmenü und in der Werkstatt. So musst du sie nicht mehr zählen.'],

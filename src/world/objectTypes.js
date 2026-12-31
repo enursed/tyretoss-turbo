@@ -166,6 +166,7 @@ export const OBJECT_TYPES = {
     apply(tyre, cfg) {
       tyre.vy = cfg.LIFT_VY + ownMomentum(tyre, cfg);
       tyre.restitution = cfg.RESTITUTION;
+      if (!(tyre.leakLeft > 0)) tyre.flat = false; // looks only: he bounces normally again
       tyre.trickTimer = cfg.TRICK_WINDOW_S; // trick window opens
       linkChain(tyre, cfg);
       return 'lift';

@@ -117,7 +117,7 @@ export const outback = {
       grassTuft(g, tx, baseY, ts, 0xd8c070);
     }
     // red rocks
-    for (const [rx, rs] of [[190, 30], [700, 40], [950, 24]]) {
+    for (const [rx, rs] of [[190, 30], [700, 40], [938, 24]]) {
       g.fillStyle(0xb06a48, 1);
       g.fillEllipse(rx, baseY - rs * 0.3, rs * 1.6, rs * 0.8);
       g.fillStyle(0x9a5a3a, 1);

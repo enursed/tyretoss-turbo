@@ -105,6 +105,9 @@ export const jungle = {
       g.lineBetween(286, baseY - 18, 280, baseY - 54);
       g.lineBetween(374, baseY - 18, 380, baseY - 60);
       g.lineBetween(330, baseY - 54, 326, baseY - 84);
+      g.fillStyle(0x6b4a2b, 1); // torch posts
+      g.fillRect(260, baseY - 56, 4, 56);
+      g.fillRect(396, baseY - 56, 4, 56);
       // rubber trees with tapping cuts and latex cups
       rubberTree(g, 500, baseY, 96);
       rubberTree(g, 575, baseY, 80);
@@ -114,7 +117,7 @@ export const jungle = {
       parrot(g, 830, baseY - 160, 24, 0xf2c230);
       // palm/banana leaves at the right edge
       bananaLeaves(g, 900, baseY, 90, 0x3f8a48);
-      bananaLeaves(g, 940, baseY, 70, 0x2f6a38);
+      bananaLeaves(g, 922, baseY, 70, 0x2f6a38);
       // toucan perched on the branch of the buttress tree
       parrot(g, 160, baseY - 96, 26, 0x23262c);
     } else {
@@ -124,9 +127,6 @@ export const jungle = {
       g.fillTriangle(256, baseY - 56, 268, baseY - 56, 262, baseY - 72);
       g.fillCircle(398, baseY - 60, 6);
       g.fillTriangle(392, baseY - 56, 404, baseY - 56, 398, baseY - 72);
-      g.fillStyle(0x6b4a2b, 1); // torch posts
-      g.fillRect(260, baseY - 56, 4, 56);
-      g.fillRect(396, baseY - 56, 4, 56);
       g.fillStyle(0xf2e2a0, 1); // fireflies
       for (const [fx, fy] of [[120, 90], [220, 150], [450, 70], [560, 130], [700, 100], [820, 160], [900, 80]]) {
         g.fillCircle(fx, fy, 2.5);
@@ -145,8 +145,8 @@ export const jungle = {
       return;
     }
     // giant leaves on the left
-    bananaLeaves(g, 40, baseY, 80, 0x2f6a38);
-    bananaLeaves(g, 20, baseY, 60, 0x3f8a48);
+    bananaLeaves(g, 48, baseY, 80, 0x2f6a38);
+    bananaLeaves(g, 34, baseY, 60, 0x3f8a48);
     // ferns
     fern(g, 130, baseY, 44, 0x3a8a48);
     fern(g, 700, baseY, 38, 0x2f6a38);

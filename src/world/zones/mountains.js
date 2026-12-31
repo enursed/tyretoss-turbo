@@ -73,7 +73,7 @@ export const mountains = {
       // right-side pines
       tree(g, 790, h, 88, 0x2a5a3a);
       tree(g, 850, h, 68, 0x3a7a4a);
-      tree(g, 930, h, 82, 0x2a5a3a);
+      tree(g, 906, h, 82, 0x2a5a3a);
       if (winter === 'gifts') {
         // beside the chalet; the verge hides the lowest 24 px of this layer
         parcel(g, 516, h - 23, 20, 0);
@@ -82,7 +82,7 @@ export const mountains = {
       }
     } else if (winter) {
       // only trees nobody stands in front of
-      for (const [px, s] of [[100, 76], [170, 96], [260, 84], [790, 88], [850, 68], [930, 82]]) decoratedPine(g, px, h, s, 0, true);
+      for (const [px, s] of [[100, 76], [170, 96], [260, 84], [790, 88], [850, 68], [906, 82]]) decoratedPine(g, px, h, s, 0, true);
     }
     // chalet windows glow at night
     g.fillStyle(winCol, 1);
